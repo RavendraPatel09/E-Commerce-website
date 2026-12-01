@@ -15,7 +15,6 @@ body {
   padding: 0;
   -webkit-font-smoothing: antialiased;
 }
-
 /* Custom scrollbar utility */
 .scrollbar-none::-webkit-scrollbar {
   display: none;
