@@ -23,7 +23,6 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
-
 .scrollbar-thin::-webkit-scrollbar {
   width: 5px;
   height: 5px;
