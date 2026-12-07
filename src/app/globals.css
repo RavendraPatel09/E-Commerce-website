@@ -6,7 +6,6 @@
   --background: #f1f3f6;
   --foreground: #212121;
 }
-
 body {
   color: var(--foreground);
   background-color: var(--background);
