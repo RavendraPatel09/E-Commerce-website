@@ -31,8 +31,8 @@ export function SortBar({ currentSort, onSortChange, totalResults }: SortBarProp
                 onClick={() => onSortChange(opt.id)}
                 className={`pb-1 font-semibold whitespace-nowrap transition-colors relative shrink-0 ${
                   isActive
-                    ? "text-[#2874f0] font-bold border-b-2 border-[#2874f0]"
-                    : "text-gray-600 hover:text-[#2874f0]"
+                    ? "text-[#1b5cd4] font-bold border-b-2 border-[#1b5cd4]"
+                    : "text-gray-700 hover:text-[#1b5cd4]"
                 }`}
               >
                 {opt.label}

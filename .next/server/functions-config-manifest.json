@@ -1,1 +1,1 @@
-{"version":1,"functions":{"/api/admin/metrics":{},"/api/payment/razorpay/webhook":{},"/order-success/[id]":{},"/orders/[id]":{},"/":{},"/product/[id]":{}}}
+{"version":1,"functions":{"/api/admin/metrics":{},"/api/auth/me":{},"/api/health":{},"/api/payment/razorpay/webhook":{},"/sitemap.xml":{},"/order-success/[id]":{},"/orders/[id]":{},"/":{},"/privacy-policy":{},"/product/[id]":{},"/return-policy":{},"/terms":{}}}

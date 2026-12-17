@@ -29,7 +29,7 @@ export function AccountMenu() {
       ) : (
         <button
           onClick={() => setIsLoginModalOpen(true)}
-          className="bg-white text-[#2874f0] font-bold text-xs sm:text-sm px-4 sm:px-7 py-1 rounded-sm shadow-sm hover:bg-gray-50 transition-colors select-none"
+          className="bg-white text-[#1b5cd4] font-bold text-xs sm:text-sm px-4 sm:px-7 py-1 rounded-sm shadow-sm hover:bg-gray-50 transition-colors select-none"
         >
           Login
         </button>

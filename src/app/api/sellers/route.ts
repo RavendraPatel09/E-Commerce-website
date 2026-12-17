@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireAuth } from "@/lib/auth";
+import { stripHtmlAndScripts } from "@/lib/sanitize";
 
 export async function GET(request: NextRequest) {
   try {
+    const auth = requireAuth(request, ["admin"]);
+    if (auth.errorResponse) return auth.errorResponse;
+
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
 
@@ -19,9 +24,16 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const auth = requireAuth(request);
+    if (auth.errorResponse) return auth.errorResponse;
+    const { session } = auth;
 
-    if (!body.name || !body.email || !body.phone) {
+    const body = await request.json();
+    const name = stripHtmlAndScripts(body?.name, 120);
+    const email = stripHtmlAndScripts(body?.email, 160);
+    const phone = stripHtmlAndScripts(body?.phone, 20);
+
+    if (!name || !email || !phone) {
       return NextResponse.json(
         { success: false, error: "Business name, email, and phone number are required" },
         { status: 400 }
@@ -29,28 +41,28 @@ export async function POST(request: NextRequest) {
     }
 
     const seller = db.createSeller({
-      userId: body.userId || `user-seller-${Date.now()}`,
-      name: body.name,
-      email: body.email,
-      phone: body.phone,
-      gstin: body.gstin || "29AAAAA0000A1Z5",
-      pan: body.pan || "AAAAA0000A",
+      userId: session.userId,
+      name,
+      email,
+      phone,
+      gstin: stripHtmlAndScripts(body.gstin, 18) || "29AAAAA0000A1Z5",
+      pan: stripHtmlAndScripts(body.pan, 12) || "AAAAA0000A",
       bankDetails: body.bankDetails || {
         accountNumber: "987654321012",
         ifsc: "HDFC0001234",
         bankName: "HDFC Bank",
-        accountHolder: body.name,
+        accountHolder: name,
       },
       pickupAddress: body.pickupAddress || {
         addressLine: "Shop 12, Commercial Hub",
-        city: body.city || "Bengaluru",
-        state: body.state || "Karnataka",
-        pincode: body.pincode || "560001",
+        city: stripHtmlAndScripts(body.city, 60) || "Bengaluru",
+        state: stripHtmlAndScripts(body.state, 60) || "Karnataka",
+        pincode: stripHtmlAndScripts(body.pincode, 10) || "560001",
       },
-      category: body.category || "electronics",
+      category: stripHtmlAndScripts(body.category, 40) || "electronics",
       commissionRate: 0.1,
-      city: body.city || "Bengaluru",
-      state: body.state || "Karnataka",
+      city: stripHtmlAndScripts(body.city, 60) || "Bengaluru",
+      state: stripHtmlAndScripts(body.state, 60) || "Karnataka",
     });
 
     return NextResponse.json({ success: true, seller }, { status: 201 });

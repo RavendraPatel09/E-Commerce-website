@@ -1,0 +1,45 @@
+name: BharatKart CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  verify:
+    name: Lint, Typecheck, Unit/Integration Tests & Production Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Enable Corepack & pnpm
+        run: corepack enable
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Run Lint
+        run: npm run lint
+
+      - name: Run TypeScript Typecheck
+        run: npm run typecheck
+
+      - name: Run Unit & Integration Tests
+        run: npm test
+
+      - name: Run Production Next.js Build
+        env:
+          NEXT_PUBLIC_APP_URL: "https://bharatkart.example.com"
+          JWT_SECRET: "ci_verification_jwt_secret_value"
+          RAZORPAY_KEY_ID: "rzp_test_ci_key"
+          RAZORPAY_KEY_SECRET: "ci_razorpay_secret_key"
+        run: npm run build

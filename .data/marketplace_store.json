@@ -12,9 +12,8 @@
       "rating": 4.7,
       "ratingCount": 14280,
       "reviewCount": 1845,
-      "thumbnail": "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&q=80",
+      "thumbnail": "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=800&q=80",
       "images": [
-        "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&q=80",
         "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=800&q=80",
         "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?auto=format&fit=crop&w=800&q=80"
       ],
@@ -2989,7 +2988,7 @@
           "productId": "prod-apple-iphone-15-pro",
           "title": "Apple iPhone 15 Pro (Natural Titanium - 256 GB)",
           "brand": "Apple",
-          "thumbnail": "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&q=80",
+          "thumbnail": "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=800&q=80",
           "quantity": 1,
           "price": 134999,
           "sellerId": "seller-retailnet",

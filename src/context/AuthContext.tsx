@@ -3,18 +3,34 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { User, Address } from "@/lib/types";
 
+interface AuthResult {
+  success: boolean;
+  error?: string;
+  devOtp?: string;
+}
+
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
+  isLoadingAuth: boolean;
+  sessionExpired: boolean;
+  clearSessionExpired: () => void;
+  requestOtp: (phoneOrEmail: string) => Promise<AuthResult>;
+  loginWithOtp: (
+    phoneOrEmail: string,
+    otp: string,
+    role?: "customer" | "seller" | "admin"
+  ) => Promise<AuthResult>;
   login: (phoneOrEmail: string, role?: "customer" | "seller" | "admin", sellerId?: string) => void;
-  logout: () => void;
-  switchPersona: (role: "customer" | "seller" | "admin", sellerId?: string) => void;
+  logout: () => Promise<void>;
+  switchPersona: (role: "customer" | "seller" | "admin", sellerId?: string) => Promise<void>;
   addresses: Address[];
   addAddress: (address: Omit<Address, "id">) => Address;
   selectedAddress: Address | null;
   setSelectedAddress: (addr: Address) => void;
   isLoginModalOpen: boolean;
   setIsLoginModalOpen: (open: boolean) => void;
+  markSessionExpired: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -39,107 +55,153 @@ const DEFAULT_ADDRESSES: Address[] = [
     id: "addr-work-2",
     fullName: "Rahul Sharma",
     phone: "9876543210",
-    pincode: "560103",
-    locality: "Outer Ring Road, Bellandur",
-    addressLine: "Tower B, EcoSpace Business Park, 4th Floor",
-    city: "Bengaluru",
-    state: "Karnataka",
-    landmark: "Opposite Central Mall",
+    pincode: "400050",
+    locality: "Bandra West, Hill Road",
+    addressLine: "Flat 12, Ocean View Apartments",
+    city: "Mumbai",
+    state: "Maharashtra",
+    landmark: "Near Bandstand",
     type: "WORK",
     isDefault: false,
   },
 ];
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>({
-    id: "user-1",
-    name: "Rahul Sharma",
-    email: "rahul.sharma@example.com",
-    phone: "+91 98765 43210",
-    role: "customer",
-    createdAt: new Date().toISOString(),
-  });
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoadingAuth, setIsLoadingAuth] = useState(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [addresses, setAddresses] = useState<Address[]>(DEFAULT_ADDRESSES);
   const [selectedAddress, setSelectedAddress] = useState<Address | null>(DEFAULT_ADDRESSES[0]);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
 
   useEffect(() => {
-    try {
-      const storedUser = localStorage.getItem(USER_STORAGE_KEY);
-      if (storedUser) setUser(JSON.parse(storedUser));
-      const storedAddr = localStorage.getItem(ADDR_STORAGE_KEY);
-      if (storedAddr) {
-        const parsed = JSON.parse(storedAddr);
-        setAddresses(parsed);
-        const def = parsed.find((a: Address) => a.isDefault) || parsed[0];
-        setSelectedAddress(def);
+    let active = true;
+    async function hydrateAuth() {
+      try {
+        const storedAddr = localStorage.getItem(ADDR_STORAGE_KEY);
+        if (storedAddr) {
+          const parsed = JSON.parse(storedAddr);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setAddresses(parsed);
+            setSelectedAddress(parsed.find((a: Address) => a.isDefault) || parsed[0]);
+          }
+        }
+
+        const hadLocalUser = Boolean(localStorage.getItem(USER_STORAGE_KEY));
+        const res = await fetch("/api/auth/me", { credentials: "include" });
+        if (!active) return;
+
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && data.user) {
+            setUser(data.user);
+            localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(data.user));
+            setSessionExpired(false);
+          } else {
+            setUser(null);
+            if (hadLocalUser) {
+              localStorage.removeItem(USER_STORAGE_KEY);
+              setSessionExpired(true);
+            }
+          }
+        } else {
+          setUser(null);
+          if (hadLocalUser) {
+            localStorage.removeItem(USER_STORAGE_KEY);
+            setSessionExpired(true);
+          }
+        }
+      } catch {
+        if (active) setUser(null);
+      } finally {
+        if (active) setIsLoadingAuth(false);
       }
-    } catch (e) {
-      console.error("Failed to load user auth data", e);
     }
+    hydrateAuth();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const login = (
-    phoneOrEmail: string,
-    role: "customer" | "seller" | "admin" = "customer",
-    sellerId?: string
-  ) => {
-    const isEmail = phoneOrEmail.includes("@");
-    const newUser: User = {
-      id: `user-${Date.now()}`,
-      name: isEmail ? phoneOrEmail.split("@")[0] : `Customer (+91 ${phoneOrEmail.slice(-4)})`,
-      email: isEmail ? phoneOrEmail : `${phoneOrEmail}@customer.bharatkart.com`,
-      phone: isEmail ? "+91 98765 43210" : phoneOrEmail,
-      role,
-      sellerId,
-      createdAt: new Date().toISOString(),
-    };
-    setUser(newUser);
-    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(newUser));
-    setIsLoginModalOpen(false);
-  };
-
-  const switchPersona = (role: "customer" | "seller" | "admin", sellerId?: string) => {
-    let personaUser: User;
-    if (role === "admin") {
-      personaUser = {
-        id: "user-admin",
-        name: "BharatKart Administrator",
-        email: "admin@bharatkart.com",
-        phone: "+91 99999 88888",
-        role: "admin",
-        createdAt: "2024-01-01T00:00:00.000Z",
-      };
-    } else if (role === "seller") {
-      const activeSellerId = sellerId || "seller-retailnet";
-      personaUser = {
-        id: `user-${activeSellerId}`,
-        name: "RetailNet SuperStore",
-        email: "orders@retailnet.com",
-        phone: "+91 98765 43211",
-        role: "seller",
-        sellerId: activeSellerId,
-        createdAt: "2024-01-01T00:00:00.000Z",
-      };
-    } else {
-      personaUser = {
-        id: "user-1",
-        name: "Rahul Sharma",
-        email: "rahul.sharma@example.com",
-        phone: "+91 98765 43210",
-        role: "customer",
-        createdAt: "2024-01-01T00:00:00.000Z",
-      };
+  const requestOtp = async (phoneOrEmail: string): Promise<AuthResult> => {
+    try {
+      const res = await fetch("/api/auth/otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phoneOrEmail }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        return { success: false, error: data.error || "Failed to send OTP" };
+      }
+      return { success: true, devOtp: data.devOtp };
+    } catch {
+      return { success: false, error: "Network error sending OTP" };
     }
-
-    setUser(personaUser);
-    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(personaUser));
   };
 
-  const logout = () => {
+  const loginWithOtp = async (
+    phoneOrEmail: string,
+    otp: string,
+    role: "customer" | "seller" | "admin" = "customer"
+  ): Promise<AuthResult> => {
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ phoneOrEmail, otp, role }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        return { success: false, error: data.error || "Invalid credentials" };
+      }
+      setUser(data.user);
+      setSessionExpired(false);
+      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(data.user));
+      setIsLoginModalOpen(false);
+      return { success: true };
+    } catch {
+      return { success: false, error: "Network error during login" };
+    }
+  };
+
+  // Legacy helper kept for component compatibility; opens real login modal if unauthenticated
+  const login = () => {
+    setIsLoginModalOpen(true);
+  };
+
+  const switchPersona = async (role: "customer" | "seller" | "admin", _sellerId?: string) => {
+    const emailMap = {
+      admin: "admin@bharatkart.com",
+      seller: "orders@retailnet.com",
+      customer: "rahul.sharma@example.com",
+    };
+    const identifier = emailMap[role];
+    const otpRes = await requestOtp(identifier);
+    if (otpRes.success && otpRes.devOtp) {
+      await loginWithOtp(identifier, otpRes.devOtp, role);
+    } else {
+      setIsLoginModalOpen(true);
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+    } catch {}
     setUser(null);
+    setSessionExpired(false);
     localStorage.removeItem(USER_STORAGE_KEY);
   };
+
+  const markSessionExpired = () => {
+    setUser(null);
+    setSessionExpired(true);
+    localStorage.removeItem(USER_STORAGE_KEY);
+  };
+
+  const clearSessionExpired = () => setSessionExpired(false);
 
   const addAddress = (addressData: Omit<Address, "id">): Address => {
     const newAddr: Address = {
@@ -158,6 +220,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         isAuthenticated: !!user,
+        isLoadingAuth,
+        sessionExpired,
+        clearSessionExpired,
+        requestOtp,
+        loginWithOtp,
         login,
         logout,
         switchPersona,
@@ -167,6 +234,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setSelectedAddress,
         isLoginModalOpen,
         setIsLoginModalOpen,
+        markSessionExpired,
       }}
     >
       {children}

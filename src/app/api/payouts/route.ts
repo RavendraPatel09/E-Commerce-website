@@ -1,12 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireAuth } from "@/lib/auth";
 
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const sellerId = searchParams.get("sellerId") || undefined;
+    const auth = requireAuth(request, ["admin", "seller"]);
+    if (auth.errorResponse) return auth.errorResponse;
+    const { session } = auth;
 
-    const payouts = db.getPayouts(sellerId);
+    const { searchParams } = new URL(request.url);
+    const requestedSellerId = searchParams.get("sellerId") || undefined;
+
+    const targetSellerId = session.role === "seller" ? session.sellerId : requestedSellerId;
+    const payouts = db.getPayouts(targetSellerId);
     return NextResponse.json({ success: true, payouts });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
@@ -15,18 +21,23 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = requireAuth(request, ["admin", "seller"]);
+    if (auth.errorResponse) return auth.errorResponse;
+    const { session } = auth;
+
     const body = await request.json();
     const { sellerId, amount } = body;
+    const effectiveSellerId = session.role === "seller" ? session.sellerId : sellerId;
 
-    if (!sellerId || !amount || amount <= 0) {
+    if (!effectiveSellerId || !amount || Number(amount) <= 0) {
       return NextResponse.json(
         { success: false, error: "sellerId and a positive amount are required" },
         { status: 400 }
       );
     }
 
-    const financials = db.getSellerFinancials(sellerId);
-    if (amount > financials.availableBalance) {
+    const financials = db.getSellerFinancials(effectiveSellerId);
+    if (Number(amount) > financials.availableBalance) {
       return NextResponse.json(
         {
           success: false,
@@ -36,7 +47,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const payout = db.requestPayout(sellerId, amount);
+    const payout = db.requestPayout(effectiveSellerId, Number(amount));
     return NextResponse.json({ success: true, payout }, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
@@ -45,8 +56,12 @@ export async function POST(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   try {
+    const auth = requireAuth(request, ["admin"]);
+    if (auth.errorResponse) return auth.errorResponse;
+    const { session } = auth;
+
     const body = await request.json();
-    const { id, utr, settlementMethod = "NEFT", verifiedBy = "admin@bharatkart.com" } = body;
+    const { id, utr, settlementMethod = "NEFT" } = body;
 
     if (!id || !utr) {
       return NextResponse.json(
@@ -55,9 +70,7 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    const cleanUtr = utr.trim().toUpperCase();
-
-    // Strict Banking UTR Validation (RBI standard: 12-24 alphanumeric chars)
+    const cleanUtr = String(utr).trim().toUpperCase();
     if (!/^[A-Z0-9]{12,24}$/.test(cleanUtr)) {
       return NextResponse.json(
         {
@@ -69,7 +82,7 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    const payout = db.processPayout(id, cleanUtr, settlementMethod, verifiedBy);
+    const payout = db.processPayout(id, cleanUtr, settlementMethod, session.email);
     if (!payout) {
       return NextResponse.json({ success: false, error: "Payout not found or already settled" }, { status: 404 });
     }

@@ -1,7 +1,9 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
-import { Product, CartItem, Coupon } from "@/lib/types";
+import React, { createContext, useContext, useState, useEffect, useMemo } from "react";
+import { Product, CartItem } from "@/lib/types";
+import { calculateMultiSellerShipping, MultiSellerShippingPlan } from "@/lib/shipping";
+import { useAuth } from "./AuthContext";
 
 interface CartContextType {
   cartItems: CartItem[];
@@ -21,6 +23,8 @@ interface CartContextType {
   subtotal: number;
   originalTotal: number;
   totalDiscount: number;
+  shippingPlan: MultiSellerShippingPlan;
+  deliveryFee: number;
   finalTotal: number;
 }
 
@@ -30,13 +34,13 @@ const CART_STORAGE_KEY = "bharatkart_cart_items";
 const SAVED_STORAGE_KEY = "bharatkart_saved_items";
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const { selectedAddress } = useAuth();
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [savedForLaterItems, setSavedForLaterItems] = useState<CartItem[]>([]);
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number; description: string } | null>(null);
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // Load from local storage
   useEffect(() => {
     try {
       const storedCart = localStorage.getItem(CART_STORAGE_KEY);
@@ -49,7 +53,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setIsLoaded(true);
   }, []);
 
-  // Save to local storage
   useEffect(() => {
     if (!isLoaded) return;
     try {
@@ -68,6 +71,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     price?: number
   ) => {
     const selectedPrice = price || product.price;
+    const safeQty = Math.max(1, Math.floor(quantity));
 
     setCartItems((prev) => {
       const existingIndex = prev.findIndex(
@@ -76,7 +80,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
       if (existingIndex > -1) {
         const copy = [...prev];
-        copy[existingIndex].quantity += quantity;
+        copy[existingIndex] = { ...copy[existingIndex], quantity: copy[existingIndex].quantity + safeQty };
         return copy;
       } else {
         return [
@@ -86,7 +90,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             product,
             variantId,
             variantName,
-            quantity,
+            quantity: safeQty,
             selectedPrice,
             addedAt: new Date().toISOString(),
           },
@@ -94,7 +98,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
     });
 
-    // Also remove from saved for later if present
     setSavedForLaterItems((prev) =>
       prev.filter((item) => !(item.productId === product.id && item.variantId === variantId))
     );
@@ -114,7 +117,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setCartItems((prev) =>
       prev.map((item) => {
         if (item.productId === productId && item.variantId === variantId) {
-          return { ...item, quantity };
+          return { ...item, quantity: Math.floor(quantity) };
         }
         return item;
       })
@@ -149,11 +152,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   };
 
   const applyCoupon = async (code: string) => {
+    const normalized = code.trim().toUpperCase();
+    // Enforce single active coupon rule in UI + API
+    if (appliedCoupon && appliedCoupon.code.toUpperCase() !== normalized) {
+      return {
+        success: false,
+        message: `Coupon conflict: ${appliedCoupon.code} is already applied. Remove it before applying ${normalized}.`,
+      };
+    }
+
     try {
       const res = await fetch("/api/coupons", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, orderTotal: subtotal }),
+        body: JSON.stringify({
+          code: normalized,
+          orderTotal: subtotal,
+          appliedCodes: appliedCoupon ? [appliedCoupon.code] : [],
+        }),
       });
       const data = await res.json();
       if (data.success) {
@@ -166,7 +182,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       } else {
         return { success: false, message: data.error };
       }
-    } catch (e: any) {
+    } catch {
       return { success: false, message: "Error applying coupon" };
     }
   };
@@ -185,8 +201,28 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return sum + itemOriginalPrice * item.quantity;
   }, 0);
   const totalDiscount = Math.max(0, originalTotal - subtotal);
+
+  const shippingPlan = useMemo(
+    () =>
+      calculateMultiSellerShipping(
+        cartItems.map((ci) => ({
+          productId: ci.productId,
+          title: ci.product.title,
+          price: ci.selectedPrice,
+          quantity: ci.quantity,
+          sellerId: ci.product.seller?.id || ci.product.sellerId || "seller-retailnet",
+          sellerName: ci.product.seller?.name || "Partner Seller",
+          sellerState: ci.product.seller?.state || "Karnataka",
+          fastestDeliveryDays: ci.product.fastestDeliveryDays || 2,
+        })),
+        selectedAddress?.state || "Karnataka"
+      ),
+    [cartItems, selectedAddress?.state]
+  );
+
+  const deliveryFee = shippingPlan.totalShippingFee;
   const couponDiscount = appliedCoupon ? appliedCoupon.discount : 0;
-  const finalTotal = Math.max(0, subtotal - couponDiscount);
+  const finalTotal = Math.max(0, subtotal - couponDiscount + deliveryFee);
 
   return (
     <CartContext.Provider
@@ -208,6 +244,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         subtotal,
         originalTotal,
         totalDiscount,
+        shippingPlan,
+        deliveryFee,
         finalTotal,
       }}
     >

@@ -4,16 +4,39 @@ import { db } from "@/lib/db";
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { code, orderTotal } = body;
+    const { code, orderTotal, appliedCodes } = body;
 
     if (!code) {
       return NextResponse.json({ success: false, error: "Coupon code is required" }, { status: 400 });
     }
 
-    const coupon = db.getCoupon(code);
+    // Enforce single non-stackable coupon rule
+    const existing = Array.isArray(appliedCodes)
+      ? appliedCodes.map((c: string) => String(c).toUpperCase().trim()).filter(Boolean)
+      : [];
+    const targetCode = String(code).toUpperCase().trim();
+    if (existing.length > 0 && existing.some((c) => c !== targetCode)) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "CONFLICTING_COUPONS",
+          error: `Cannot stack coupons (${existing.join(", ")} + ${targetCode}). Remove the active coupon first.`,
+        },
+        { status: 400 }
+      );
+    }
+
+    const coupon = db.getCoupon(targetCode);
     if (!coupon) {
       return NextResponse.json(
         { success: false, error: "Invalid coupon code. Try WELCOME200, FESTIVE10 or FLIPDEAL" },
+        { status: 400 }
+      );
+    }
+
+    if (new Date(coupon.expiresAt).getTime() < Date.now()) {
+      return NextResponse.json(
+        { success: false, error: `Coupon ${coupon.code} has expired.` },
         { status: 400 }
       );
     }

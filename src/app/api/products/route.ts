@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { Product } from "@/lib/types";
+import { requireAuth, getSessionFromRequest } from "@/lib/auth";
+import { stripHtmlAndScripts, sanitizeStringArray, sanitizeImageUrl } from "@/lib/sanitize";
 
 export async function GET(request: NextRequest) {
   try {
@@ -20,13 +22,21 @@ export async function GET(request: NextRequest) {
     const page = Math.max(1, Number(searchParams.get("page")) || 1);
     const limit = Math.max(1, Number(searchParams.get("limit")) || 12);
 
-    const includeUnapproved = searchParams.get("admin") === "true";
+    const requestedAdmin = searchParams.get("admin") === "true";
     const sellerId = searchParams.get("sellerId");
     const approvalStatus = searchParams.get("approvalStatus");
 
+    const session = getSessionFromRequest(request);
+    const includeUnapproved = requestedAdmin && session?.role === "admin";
+
     let all: Product[];
     if (sellerId) {
-      all = db.getSellerProducts(sellerId);
+      const sellerList = db.getSellerProducts(sellerId);
+      const isOwningSellerOrAdmin =
+        session?.role === "admin" || (session?.role === "seller" && session.sellerId === sellerId);
+      all = isOwningSellerOrAdmin
+        ? sellerList
+        : sellerList.filter((p) => p.approvalStatus === "APPROVED" || !p.approvalStatus);
     } else {
       all = db.getAllProducts(includeUnapproved);
     }
@@ -145,42 +155,64 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const auth = requireAuth(request, ["admin", "seller"]);
+    if (auth.errorResponse) return auth.errorResponse;
+    const { session } = auth;
 
-    if (!body.title || !body.price || !body.brand || !body.category) {
+    const body = await request.json();
+    const cleanTitle = stripHtmlAndScripts(body?.title, 200);
+    const cleanBrand = stripHtmlAndScripts(body?.brand, 80);
+    const cleanCategory = stripHtmlAndScripts(body?.category, 60);
+
+    if (!cleanTitle || !body.price || !cleanBrand || !cleanCategory) {
       return NextResponse.json(
         { success: false, error: "Missing required fields: title, price, brand, category" },
         { status: 400 }
       );
     }
 
-    const originalPrice = body.originalPrice || body.price;
-    const discount = Math.round(((originalPrice - body.price) / originalPrice) * 100);
-    const sellerId = body.sellerId || (body.seller && body.seller.id) || "seller-retailnet";
+    const priceNum = Number(body.price);
+    const originalPrice = Number(body.originalPrice || priceNum);
+    if (!Number.isFinite(priceNum) || priceNum <= 0) {
+      return NextResponse.json({ success: false, error: "Price must be a positive number" }, { status: 400 });
+    }
+
+    const discount = Math.round(((originalPrice - priceNum) / originalPrice) * 100);
+    const sellerId =
+      session.role === "seller" && session.sellerId
+        ? session.sellerId
+        : body.sellerId || (body.seller && body.seller.id) || "seller-retailnet";
     const matchedSeller = db.getSellerById(sellerId);
 
-    const isPendingApproval = body.isSellerSubmission !== false && body.approvalStatus !== "APPROVED";
+    const isPendingApproval = session.role !== "admin";
+    const fallbackImg = "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80";
+    const cleanThumb = sanitizeImageUrl(body.thumbnail, fallbackImg);
+    const cleanImages = Array.isArray(body.images) && body.images.length > 0
+      ? body.images.map((u: unknown) => sanitizeImageUrl(u, fallbackImg)).filter(Boolean)
+      : [cleanThumb];
 
     const product = db.addProduct({
-      title: body.title,
-      brand: body.brand,
-      category: body.category,
-      subCategory: body.subCategory || "general",
-      price: Number(body.price),
-      originalPrice: Number(originalPrice),
+      title: cleanTitle,
+      brand: cleanBrand,
+      category: cleanCategory,
+      subCategory: stripHtmlAndScripts(body.subCategory, 60) || "general",
+      price: priceNum,
+      originalPrice: originalPrice > 0 ? originalPrice : priceNum,
       discountPercentage: discount > 0 ? discount : 0,
       rating: 4.5,
       ratingCount: 1,
       reviewCount: 0,
-      thumbnail: body.thumbnail || "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80",
-      images: body.images && body.images.length > 0 ? body.images : [body.thumbnail],
+      thumbnail: cleanThumb,
+      images: cleanImages,
       inStock: true,
-      stockCount: Number(body.stockCount) || 20,
+      stockCount: Math.max(0, Number(body.stockCount) || 20),
       isAssured: body.isAssured ?? true,
-      description: body.description || "Premium quality product on BharatKart.",
-      highlights: body.highlights || ["100% Genuine product", "Brand warranty included"],
+      description: stripHtmlAndScripts(body.description, 2000) || "Premium quality product on BharatKart.",
+      highlights: sanitizeStringArray(body.highlights, 12, 200).length > 0
+        ? sanitizeStringArray(body.highlights, 12, 200)
+        : ["100% Genuine product", "Brand warranty included"],
       specifications: body.specifications || [
-        { category: "General", items: [{ key: "Brand", value: body.brand }] },
+        { category: "General", items: [{ key: "Brand", value: cleanBrand }] },
       ],
       seller: matchedSeller
         ? {
@@ -194,7 +226,7 @@ export async function POST(request: NextRequest) {
           }
         : body.seller || {
             id: sellerId,
-            name: body.sellerName || "Registered Partner Seller",
+            name: stripHtmlAndScripts(body.sellerName, 100) || "Registered Partner Seller",
             rating: 4.7,
             joinedYear: 2024,
             city: "Bengaluru",
@@ -202,7 +234,7 @@ export async function POST(request: NextRequest) {
             badge: "Verified Partner",
           },
       sellerId,
-      approvalStatus: isPendingApproval ? "PENDING_APPROVAL" : "APPROVED",
+      approvalStatus: isPendingApproval ? "PENDING_APPROVAL" : (body.approvalStatus === "PENDING_APPROVAL" ? "PENDING_APPROVAL" : "APPROVED"),
       fastestDeliveryDays: 2,
     });
 
@@ -214,6 +246,10 @@ export async function POST(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   try {
+    const auth = requireAuth(request, ["admin", "seller"]);
+    if (auth.errorResponse) return auth.errorResponse;
+    const { session } = auth;
+
     const body = await request.json();
     const { id, action, status, reason, stockCount, inStock, price } = body;
 
@@ -221,27 +257,33 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ success: false, error: "Product id is required" }, { status: 400 });
     }
 
+    const existing = db.getProductById(id);
+    if (!existing) {
+      return NextResponse.json({ success: false, error: "Product not found" }, { status: 404 });
+    }
+
     if (action === "approve" || action === "reject" || status) {
-      const approvalState = action === "approve" ? "APPROVED" : action === "reject" ? "REJECTED" : status;
-      const updated = db.approveProduct(id, approvalState, reason);
-      if (!updated) {
-        return NextResponse.json({ success: false, error: "Product not found" }, { status: 404 });
+      if (session.role !== "admin") {
+        return NextResponse.json({ success: false, error: "Forbidden: Only admins can approve or reject products" }, { status: 403 });
       }
+      const approvalState = action === "approve" ? "APPROVED" : action === "reject" ? "REJECTED" : status;
+      const updated = db.approveProduct(id, approvalState, stripHtmlAndScripts(reason, 300));
       return NextResponse.json({ success: true, product: updated });
+    }
+
+    if (session.role === "seller" && existing.sellerId !== session.sellerId && existing.seller?.id !== session.sellerId) {
+      return NextResponse.json({ success: false, error: "Forbidden: You can only update your own products" }, { status: 403 });
     }
 
     if (stockCount !== undefined || inStock !== undefined || price !== undefined) {
       const updated = db.updateProductStock(id, stockCount, inStock, price);
-      if (!updated) {
-        return NextResponse.json({ success: false, error: "Product not found" }, { status: 404 });
-      }
       return NextResponse.json({ success: true, product: updated });
     }
 
-    const updated = db.updateProduct(id, body);
-    if (!updated) {
-      return NextResponse.json({ success: false, error: "Product not found" }, { status: 404 });
-    }
+    const sanitizedUpdates = { ...body };
+    if (sanitizedUpdates.title) sanitizedUpdates.title = stripHtmlAndScripts(sanitizedUpdates.title, 200);
+    if (sanitizedUpdates.description) sanitizedUpdates.description = stripHtmlAndScripts(sanitizedUpdates.description, 2000);
+    const updated = db.updateProduct(id, sanitizedUpdates);
     return NextResponse.json({ success: true, product: updated });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });

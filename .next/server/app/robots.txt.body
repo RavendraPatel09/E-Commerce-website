@@ -1,0 +1,16 @@
+User-Agent: *
+Allow: /
+Allow: /category/
+Allow: /product/
+Allow: /search
+Allow: /terms
+Allow: /privacy-policy
+Allow: /return-policy
+Disallow: /admin
+Disallow: /seller/dashboard
+Disallow: /api/
+Disallow: /checkout
+Disallow: /cart
+Disallow: /orders
+
+Sitemap: http://localhost:3001/sitemap.xml

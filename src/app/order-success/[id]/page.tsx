@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { formatINR } from "@/lib/utils";
@@ -63,11 +64,16 @@ export default function OrderSuccessPage({ params }: OrderSuccessPageProps) {
           {order.items.map((item, idx) => (
             <div key={idx} className="pt-3 first:pt-0 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <img
-                  src={item.thumbnail}
-                  alt={item.title}
-                  className="w-16 h-16 object-contain border p-1 rounded"
-                />
+                <div className="w-16 h-16 relative border p-1 rounded shrink-0">
+                  <Image
+                    src={item.thumbnail}
+                    alt={item.title}
+                    fill
+                    sizes="64px"
+                    loading="lazy"
+                    className="object-contain p-1"
+                  />
+                </div>
                 <div>
                   <h4 className="font-bold text-sm text-gray-900">{item.title}</h4>
                   <p className="text-gray-500">Seller: {item.sellerName}</p>

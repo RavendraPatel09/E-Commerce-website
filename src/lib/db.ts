@@ -386,9 +386,8 @@ export const SEED_PRODUCTS: Product[] = [
     rating: 4.7,
     ratingCount: 14280,
     reviewCount: 1845,
-    thumbnail: "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&q=80",
+    thumbnail: "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=800&q=80",
     images: [
-      "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&q=80",
       "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=800&q=80",
       "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?auto=format&fit=crop&w=800&q=80",
     ],
@@ -1477,11 +1476,14 @@ class MarketplaceDatabase {
   private orders: Order[] = [];
   private payouts: Payout[] = [...SEED_PAYOUTS];
   private refunds: Refund[] = [...SEED_REFUNDS];
+  private processedWebhookEvents: string[] = [];
+  private inventoryLockChain: Promise<void> = Promise.resolve();
 
   constructor() {
-    // Ensure all seed products have approved status and sellerId assigned
+    // Ensure all seed products have approved status, sellerId, and optimistic lock version assigned
     this.products = this.products.map((p) => ({
       ...p,
+      version: p.version || 1,
       approvalStatus: p.approvalStatus || "APPROVED",
       sellerId: p.sellerId || p.seller?.id || "seller-retailnet",
     }));
@@ -1538,7 +1540,7 @@ class MarketplaceDatabase {
           productId: "prod-apple-iphone-15-pro",
           title: "Apple iPhone 15 Pro (Natural Titanium - 256 GB)",
           brand: "Apple",
-          thumbnail: "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&q=80",
+          thumbnail: "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=800&q=80",
           quantity: 1,
           price: 134999,
           sellerId: "seller-retailnet",
@@ -1654,6 +1656,7 @@ class MarketplaceDatabase {
         orders: this.orders,
         payouts: this.payouts,
         refunds: this.refunds,
+        processedWebhookEvents: this.processedWebhookEvents,
       };
       fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf-8");
     } catch (e) {}
@@ -1693,6 +1696,9 @@ class MarketplaceDatabase {
         }
         if (parsed.sections && Array.isArray(parsed.sections)) {
           this.sections = parsed.sections;
+        }
+        if (parsed.processedWebhookEvents && Array.isArray(parsed.processedWebhookEvents)) {
+          this.processedWebhookEvents = parsed.processedWebhookEvents;
         }
       }
     } catch (e) {}
@@ -1932,6 +1938,170 @@ class MarketplaceDatabase {
     return true;
   }
 
+  // INVENTORY LOCKING & CONCURRENCY CONTROL
+  async withInventoryLock<T>(task: () => Promise<T> | T): Promise<T> {
+    let release!: () => void;
+    const nextLock = new Promise<void>((res) => {
+      release = res;
+    });
+    const prev = this.inventoryLockChain;
+    this.inventoryLockChain = nextLock;
+    await prev;
+    try {
+      return await task();
+    } finally {
+      release();
+    }
+  }
+
+  hasWebhookEvent(eventId: string): boolean {
+    return this.processedWebhookEvents.includes(eventId);
+  }
+
+  recordWebhookEvent(eventId: string): void {
+    if (!this.processedWebhookEvents.includes(eventId)) {
+      this.processedWebhookEvents.unshift(eventId);
+      if (this.processedWebhookEvents.length > 1000) {
+        this.processedWebhookEvents = this.processedWebhookEvents.slice(0, 1000);
+      }
+      this.persist();
+    }
+  }
+
+  markOrderPaid(orderIdOrPaymentId: string, paymentId?: string): Order | null {
+    const matched = this.orders.find(
+      (o) => o.id === orderIdOrPaymentId || (paymentId && o.paymentId === paymentId)
+    );
+    if (!matched) return null;
+    if (matched.paymentStatus !== "PAID") {
+      matched.paymentStatus = "PAID";
+      if (paymentId) matched.paymentId = paymentId;
+      if (matched.currentStatus === "Ordered") {
+        matched.currentStatus = "Order Confirmed";
+      }
+      this.persist();
+    }
+    return matched;
+  }
+
+  async createOrderAtomic(
+    orderData: Omit<Order, "id" | "createdAt" | "currentStatus" | "trackingSteps">,
+    expectedVersions?: Record<string, number>
+  ): Promise<Order> {
+    return this.withInventoryLock(async () => {
+      // Simulate optional async transactional boundary check cleanly inside lock
+      for (const item of orderData.items) {
+        if (!Number.isInteger(item.quantity) || item.quantity < 1) {
+          throw new Error(`INVALID_QUANTITY: Invalid quantity ${item.quantity} for ${item.productId}`);
+        }
+        const prod = this.getProductById(item.productId);
+        if (!prod) {
+          throw new Error(`PRODUCT_NOT_FOUND: Product ${item.productId} not found`);
+        }
+        const currentVer = prod.version || 1;
+        if (expectedVersions && expectedVersions[prod.id] !== undefined && expectedVersions[prod.id] !== currentVer) {
+          throw new Error(`CONCURRENT_MODIFICATION: Inventory for "${prod.title}" changed during checkout. Please retry.`);
+        }
+        if (!prod.inStock || prod.stockCount < item.quantity) {
+          throw new Error(
+            `INSUFFICIENT_STOCK: Insufficient stock for "${prod.title}". Only ${prod.stockCount} units remaining.`
+          );
+        }
+        if (item.variantId && prod.variants?.length) {
+          const variant = prod.variants.find((v) => v.id === item.variantId);
+          if (!variant) {
+            throw new Error(`VARIANT_NOT_FOUND: Selected variant does not exist for "${prod.title}"`);
+          }
+          if (variant.stock < item.quantity) {
+            throw new Error(
+              `INSUFFICIENT_STOCK: Insufficient stock for variant "${variant.name}". Only ${variant.stock} units remaining.`
+            );
+          }
+        }
+      }
+
+      // Check payment idempotency inside lock too
+      if (orderData.paymentId) {
+        const dup = this.orders.find((o) => o.paymentId === orderData.paymentId);
+        if (dup) {
+          return dup;
+        }
+      }
+
+      return this.createOrder(orderData);
+    });
+  }
+
+  cancelOrder(orderId: string, reason: string = "Customer requested cancellation before dispatch"): {
+    success: boolean;
+    order?: Order;
+    refund?: Refund;
+    error?: string;
+  } {
+    const order = this.getOrderById(orderId);
+    if (!order) {
+      return { success: false, error: "Order not found" };
+    }
+    if (order.currentStatus === "Cancelled") {
+      return { success: false, error: "Order is already cancelled" };
+    }
+    if (["Shipped", "Out For Delivery", "Delivered"].includes(order.currentStatus)) {
+      return {
+        success: false,
+        error: `Cannot cancel order after dispatch (current status: ${order.currentStatus}). Use Return / Refund after delivery.`,
+      };
+    }
+
+    // Restore stock atomically & bump optimistic lock version
+    for (const item of order.items) {
+      const prod = this.getProductById(item.productId);
+      if (prod) {
+        prod.stockCount += item.quantity;
+        prod.inStock = prod.stockCount > 0;
+        prod.version = (prod.version || 1) + 1;
+        if (item.variantId && prod.variants) {
+          const v = prod.variants.find((vr) => vr.id === item.variantId);
+          if (v) v.stock += item.quantity;
+        }
+      }
+      item.status = "CANCELLED";
+    }
+
+    order.currentStatus = "Cancelled";
+    order.cancelledAt = new Date().toISOString();
+    order.cancellationReason = reason;
+    order.trackingSteps = [
+      ...order.trackingSteps.filter((s) => s.completed && s.status !== "Cancelled"),
+      {
+        status: "Cancelled",
+        date: new Date().toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }),
+        completed: true,
+        description: `Order cancelled pre-dispatch: ${reason}`,
+      },
+    ];
+
+    let createdRefund: Refund | undefined;
+    if (order.paymentStatus === "PAID") {
+      order.paymentStatus = "REFUNDED";
+      const firstItem = order.items[0];
+      createdRefund = this.createRefund({
+        orderId: order.id,
+        productId: firstItem?.productId || "order-full",
+        sellerId: firstItem?.sellerId || "seller-retailnet",
+        customerName: order.customerName,
+        customerEmail: order.customerEmail,
+        amount: order.totalAmount,
+        reason: `Pre-dispatch cancellation: ${reason}`,
+        status: "APPROVED",
+        refundMethod: `Original Source (${order.paymentMethod})`,
+        expectedCompletionDate: "Within 3-5 business days",
+      });
+    }
+
+    this.persist();
+    return { success: true, order, refund: createdRefund };
+  }
+
   createOrder(orderData: Omit<Order, "id" | "createdAt" | "currentStatus" | "trackingSteps">): Order {
     const orderId = `OD${Date.now().toString().slice(-8)}${Math.floor(1000 + Math.random() * 9000)}`;
 
@@ -1968,13 +2138,20 @@ class MarketplaceDatabase {
       createdAt: new Date().toISOString(),
     };
 
-    // Deduct stock
+    // Deduct product & variant stock and increment optimistic lock version
     orderData.items.forEach((item) => {
       const prod = this.getProductById(item.productId);
       if (prod) {
         prod.stockCount = Math.max(0, prod.stockCount - item.quantity);
         if (prod.stockCount === 0) {
           prod.inStock = false;
+        }
+        prod.version = (prod.version || 1) + 1;
+        if (item.variantId && prod.variants) {
+          const variant = prod.variants.find((v) => v.id === item.variantId);
+          if (variant) {
+            variant.stock = Math.max(0, variant.stock - item.quantity);
+          }
         }
       }
     });
@@ -2152,19 +2329,70 @@ class MarketplaceDatabase {
   }
 
   // REFUNDS
-  getRefunds(sellerId?: string): Refund[] {
+  getRefunds(sellerId?: string, orderId?: string): Refund[] {
+    let list = this.refunds;
     if (sellerId) {
-      return this.refunds.filter((r) => r.sellerId === sellerId);
+      list = list.filter((r) => r.sellerId === sellerId);
     }
-    return this.refunds;
+    if (orderId) {
+      list = list.filter((r) => r.orderId === orderId);
+    }
+    return list;
+  }
+
+  private buildRefundTimeline(
+    status: Refund["status"],
+    createdAt: string,
+    refundMethod: string = "Original Payment Source",
+    arn?: string
+  ) {
+    const createdStr = new Date(createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+    const nowStr = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+    if (status === "REJECTED") {
+      return [
+        { stage: "Refund Requested", date: createdStr, completed: true, description: "Return/refund request received." },
+        { stage: "Request Declined", date: nowStr, completed: true, description: "Refund request was rejected after review." },
+      ];
+    }
+    const isApproved = status === "APPROVED" || status === "PROCESSED";
+    const isProcessed = status === "PROCESSED";
+    return [
+      { stage: "Refund Requested", date: createdStr, completed: true, description: "Request registered with BharatKart." },
+      {
+        stage: "Pickup & Quality Check",
+        date: isApproved ? nowStr : "Scheduled within 48 hrs",
+        completed: isApproved,
+        description: isApproved ? "Seller & QC verified return eligibility." : "Courier pickup & QC pending.",
+      },
+      {
+        stage: `Refund Initiated to ${refundMethod}`,
+        date: isApproved ? nowStr : "Pending QC",
+        completed: isApproved,
+        description: isApproved ? "Gateway refund instruction triggered." : "Awaiting QC approval.",
+      },
+      {
+        stage: "Credited to Source Account",
+        date: isProcessed ? nowStr : "Est. 3-5 business days",
+        completed: isProcessed,
+        description: isProcessed
+          ? `Settled to source account${arn ? ` (ARN: ${arn})` : ""}.`
+          : "Banks typically reflect credit within 3-5 business days.",
+      },
+    ];
   }
 
   createRefund(data: Omit<Refund, "id" | "createdAt" | "updatedAt">): Refund {
+    const now = new Date().toISOString();
     const newRefund: Refund = {
       ...data,
       id: `REF-${Date.now().toString().slice(-6)}`,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      refundMethod: data.refundMethod || "Original Payment Source",
+      expectedCompletionDate: data.expectedCompletionDate || "Within 3-5 business days",
+      timeline:
+        data.timeline ||
+        this.buildRefundTimeline(data.status, now, data.refundMethod || "Original Payment Source", data.arn),
+      createdAt: now,
+      updatedAt: now,
     };
     this.refunds.unshift(newRefund);
     this.persist();
@@ -2189,6 +2417,12 @@ class MarketplaceDatabase {
     } else if (status === "REJECTED") {
       refund.gatewayConfirmationStatus = "FAILED";
     }
+    refund.timeline = this.buildRefundTimeline(
+      status,
+      refund.createdAt,
+      refund.refundMethod || "Original Payment Source",
+      refund.arn
+    );
     refund.updatedAt = new Date().toISOString();
     this.persist();
     return refund;

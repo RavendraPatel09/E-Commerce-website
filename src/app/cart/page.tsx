@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
@@ -91,13 +92,13 @@ export default function CartPage() {
           {/* Bottom Action Bar */}
           <div className="p-4 bg-white border-t border-gray-200 flex items-center justify-between sticky bottom-0 shadow-lg">
             <div className="text-xs">
-              <span className="text-gray-400 block">Total Payable:</span>
+              <span className="text-gray-600 block">Total Payable:</span>
               <span className="text-lg font-black text-gray-900">{formatINR(finalTotal)}</span>
             </div>
 
             <button
               onClick={() => router.push("/checkout")}
-              className="bg-[#fb641b] hover:bg-orange-600 text-white font-extrabold text-sm py-3 px-8 rounded-sm uppercase tracking-wide shadow-md transition-colors"
+              className="bg-[#c94100] hover:bg-[#b03800] text-white font-extrabold text-sm py-3 px-8 rounded-sm uppercase tracking-wide shadow-md transition-colors"
             >
               Place Order
             </button>
@@ -121,11 +122,16 @@ export default function CartPage() {
                   className="p-4 flex items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-3">
-                    <img
-                      src={item.product.thumbnail}
-                      alt={item.product.title}
-                      className="w-16 h-16 object-contain border p-1 rounded"
-                    />
+                    <div className="w-16 h-16 relative border p-1 rounded shrink-0">
+                      <Image
+                        src={item.product.thumbnail}
+                        alt={item.product.title}
+                        fill
+                        sizes="64px"
+                        loading="lazy"
+                        className="object-contain p-1"
+                      />
+                    </div>
                     <div className="text-xs">
                       <p className="font-bold text-gray-800 line-clamp-1">{item.product.title}</p>
                       <p className="font-extrabold text-sm text-gray-900 mt-0.5">
@@ -137,13 +143,13 @@ export default function CartPage() {
                   <div className="flex items-center gap-3">
                     <button
                       onClick={() => moveToCart(item.productId, item.variantId)}
-                      className="text-xs font-bold text-blue-600 hover:underline uppercase"
+                      className="text-xs font-bold text-[#1b5cd4] hover:underline uppercase"
                     >
                       Move to Cart
                     </button>
                     <button
                       onClick={() => removeFromCart(item.productId, item.variantId)}
-                      className="text-xs font-bold text-gray-400 hover:text-red-600 uppercase"
+                      className="text-xs font-bold text-gray-600 hover:text-red-700 uppercase"
                     >
                       Remove
                     </button>

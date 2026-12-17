@@ -1,11 +1,17 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireAuth } from "@/lib/auth";
+import { createCorrelationId, logStructured } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const correlationId = createCorrelationId(request.headers.get("x-correlation-id"));
   try {
+    const auth = requireAuth(request, ["admin"]);
+    if (auth.errorResponse) return auth.errorResponse;
+
     const products = db.getAllProducts(true);
     const orders = db.getAllOrders();
     const sellers = db.getAllSellers();
@@ -47,6 +53,7 @@ export async function GET() {
       recentOrders: orders.slice(0, 10),
     });
   } catch (error: any) {
+    logStructured("error", "admin.metrics.error", { correlationId, route: "/api/admin/metrics", err: error });
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }

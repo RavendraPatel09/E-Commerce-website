@@ -1,25 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getSessionFromRequest } from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get("bharatkart_auth_token")?.value;
-
-    // Default authenticated customer session
-    const defaultUser = {
-      id: "user-1",
-      name: "Rahul Sharma",
-      email: "rahul.sharma@example.com",
-      phone: "+91 98765 43210",
-      role: "customer",
-      superCoins: 480,
-      isPlusMember: true,
-      createdAt: "2024-01-15T10:00:00.000Z",
-    };
+    const session = getSessionFromRequest(request);
+    if (!session) {
+      return NextResponse.json(
+        {
+          success: false,
+          isAuthenticated: false,
+          user: null,
+          error: "Session missing or expired",
+        },
+        { status: 401 }
+      );
+    }
 
     return NextResponse.json({
       success: true,
-      user: defaultUser,
       isAuthenticated: true,
+      user: {
+        id: session.userId,
+        name: session.name,
+        email: session.email,
+        phone: session.phone,
+        role: session.role,
+        sellerId: session.sellerId,
+        createdAt: new Date(session.iat * 1000).toISOString(),
+      },
     });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });

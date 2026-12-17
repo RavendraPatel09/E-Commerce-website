@@ -22,16 +22,18 @@ export function DealCard({ title, discountText, category, imageUrl, href }: Deal
           src={imageUrl}
           alt={title}
           fill
+          sizes="(max-width: 768px) 50vw, 25vw"
+          loading="lazy"
           className="object-contain group-hover:scale-105 transition-transform duration-300"
         />
       </div>
-      <p className="text-[13px] font-semibold text-gray-800 line-clamp-1 group-hover:text-blue-600">
+      <p className="text-[13px] font-semibold text-gray-800 line-clamp-1 group-hover:text-blue-700">
         {title}
       </p>
-      <p className="text-[12px] font-bold text-[#388e3c] mt-0.5">
+      <p className="text-[12px] font-bold text-[#1e7224] mt-0.5">
         {discountText}
       </p>
-      <p className="text-[11px] text-gray-400 capitalize mt-0.5">
+      <p className="text-[11px] text-gray-600 capitalize mt-0.5">
         {category}
       </p>
     </Link>

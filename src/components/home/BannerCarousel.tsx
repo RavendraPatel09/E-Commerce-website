@@ -49,7 +49,9 @@ export function BannerCarousel({ banners }: BannerCarouselProps) {
                 src={banner.imageUrl}
                 alt={banner.title}
                 fill
+                sizes="100vw"
                 priority={index === 0}
+                loading={index === 0 ? "eager" : "lazy"}
                 className="object-cover object-center filter brightness-90"
               />
               {/* Luxury dark gradient overlay for text legibility */}
@@ -73,7 +75,7 @@ export function BannerCarousel({ banners }: BannerCarouselProps) {
                 <div className="pt-2">
                   <Link
                     href={banner.ctaLink}
-                    className="inline-flex items-center gap-2 bg-[#2874f0] hover:bg-blue-600 text-white font-bold text-xs md:text-sm px-6 py-2.5 rounded-sm shadow-md transition-all active:scale-95"
+                    className="inline-flex items-center gap-2 bg-[#1b5cd4] hover:bg-blue-800 text-white font-bold text-xs md:text-sm px-6 py-2.5 rounded-sm shadow-md transition-all active:scale-95"
                   >
                     <span>{banner.ctaText}</span>
                     <ChevronRight className="w-4 h-4" />

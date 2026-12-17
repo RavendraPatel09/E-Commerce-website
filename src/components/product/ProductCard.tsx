@@ -35,7 +35,7 @@ export function ProductCard({ product, layout = "grid" }: ProductCardProps) {
       {/* Top badges: Deal tag & Wishlist */}
       <div className="flex items-center justify-between mb-1 min-h-[22px]">
         {product.featuredDeal ? (
-          <span className="text-[10px] font-bold uppercase tracking-wider bg-red-50 text-red-600 px-1.5 py-0.5 rounded-[2px] border border-red-100">
+          <span className="text-[10px] font-bold uppercase tracking-wider bg-red-50 text-red-700 px-1.5 py-0.5 rounded-[2px] border border-red-200">
             {product.featuredDeal}
           </span>
         ) : (
@@ -51,6 +51,7 @@ export function ProductCard({ product, layout = "grid" }: ProductCardProps) {
           alt={product.title}
           fill
           sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 20vw"
+          loading="lazy"
           className="object-contain p-2 group-hover:scale-105 transition-transform duration-300"
         />
       </Link>
@@ -59,14 +60,14 @@ export function ProductCard({ product, layout = "grid" }: ProductCardProps) {
       <div className="flex-1 flex flex-col justify-between">
         <div>
           {/* Brand */}
-          <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">
+          <p className="text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-0.5">
             {product.brand}
           </p>
 
           {/* Title with exact baseline uniform height */}
           <Link
             href={`/product/${product.id}`}
-            className="text-[13px] font-medium text-gray-800 line-clamp-2 h-[38px] leading-[19px] overflow-hidden group-hover:text-blue-600 transition-colors mb-1.5 block"
+            className="text-[13px] font-medium text-gray-800 line-clamp-2 h-[38px] leading-[19px] overflow-hidden group-hover:text-blue-700 transition-colors mb-1.5 block"
             title={product.title}
           >
             {product.title}
@@ -87,19 +88,19 @@ export function ProductCard({ product, layout = "grid" }: ProductCardProps) {
             </span>
             {product.originalPrice > product.price && (
               <>
-                <span className="text-[12px] text-gray-400 line-through">
+                <span className="text-[12px] text-gray-600 line-through">
                   {formatINR(product.originalPrice)}
                 </span>
-                <span className="text-[12px] font-bold text-[#388e3c]">
+                <span className="text-[12px] font-bold text-[#1e7224]">
                   {product.discountPercentage}% off
                 </span>
               </>
             )}
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-gray-500 mt-1">
+          <div className="flex items-center justify-between text-[11px] text-gray-600 mt-1">
             <span>Free delivery</span>
-            <span className="text-gray-400 text-[10px]">
+            <span className="text-gray-600 text-[10px]">
               {product.inStock ? "In Stock" : "Out of Stock"}
             </span>
           </div>

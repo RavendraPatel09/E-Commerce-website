@@ -67,15 +67,15 @@ export function ReviewSection({
 
   return (
     <div className="w-full bg-white border border-gray-200 rounded-sm p-4 md:p-6 mt-6">
-      <h3 className="text-base md:text-lg font-bold text-gray-900 pb-3 border-b border-gray-100 mb-6">
-        Ratings & Reviews
-      </h3>
+      <h2 className="text-base md:text-lg font-bold text-gray-900 pb-3 border-b border-gray-100 mb-6">
+        Ratings &amp; Reviews
+      </h2>
 
       {isBrandNew ? (
         <div className="text-center py-8 px-4 bg-gray-50 border border-dashed border-gray-200 rounded-sm">
-          <ShieldCheck className="w-10 h-10 text-gray-400 mx-auto mb-2" />
-          <h4 className="text-sm font-bold text-gray-800">No ratings or customer reviews yet</h4>
-          <p className="text-xs text-gray-500 max-w-sm mx-auto mt-1">
+          <ShieldCheck className="w-10 h-10 text-gray-500 mx-auto mb-2" />
+          <h3 className="text-sm font-bold text-gray-800">No ratings or customer reviews yet</h3>
+          <p className="text-xs text-gray-600 max-w-sm mx-auto mt-1">
             This item is newly listed in the BharatKart marketplace. Be the first certified customer to purchase and share your feedback!
           </p>
         </div>
@@ -114,7 +114,7 @@ export function ReviewSection({
                       style={{ width: `${bar.pct}%` }}
                     />
                   </div>
-                  <span className="w-12 text-gray-400 text-[11px]">{bar.count}</span>
+                  <span className="w-12 text-gray-600 text-[11px]">{bar.count}</span>
                 </div>
               ))}
             </div>
@@ -130,18 +130,18 @@ export function ReviewSection({
                 <div key={rev.id} className="py-4 space-y-2">
                   <div className="flex items-center gap-2">
                     <RatingStars rating={rev.rating} size="sm" />
-                    <h4 className="text-xs md:text-sm font-bold text-gray-900">{rev.title}</h4>
+                    <h3 className="text-xs md:text-sm font-bold text-gray-900">{rev.title}</h3>
                   </div>
 
                   <p className="text-xs text-gray-700 leading-relaxed">{rev.comment}</p>
 
-                  <div className="flex items-center justify-between text-[11px] text-gray-400 pt-1">
+                  <div className="flex items-center justify-between text-[11px] text-gray-600 pt-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-semibold text-gray-600">{rev.userName}</span>
                       {rev.location && <span>• {rev.location}</span>}
                       <span>• {rev.date}</span>
                       {rev.verifiedPurchase && (
-                        <span className="text-[#388e3c] font-semibold flex items-center gap-0.5">
+                        <span className="text-[#1e7224] font-semibold flex items-center gap-0.5">
                           <CheckCircle className="w-3 h-3" /> Certified Buyer
                         </span>
                       )}

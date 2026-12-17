@@ -101,6 +101,7 @@ export interface Product {
   warranty?: string;
   fastestDeliveryDays: number; // e.g. 1 or 2 days
   reviews?: Review[];
+  version?: number;
   createdAt: string;
 }
 
@@ -175,17 +176,28 @@ export interface OrderItem {
   title: string;
   brand: string;
   thumbnail: string;
+  variantId?: string;
   variantName?: string;
   quantity: number;
   price: number;
   sellerId: string;
   sellerName: string;
+  sellerState?: string;
   status?: "ORDER_PLACED" | "PACKED" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "RETURN_REQUESTED" | "REFUNDED";
   trackingNumber?: string;
   courierPartner?: string;
   commissionRate?: number;
   commissionAmount?: number;
   sellerEarnings?: number;
+  gstDetails?: {
+    taxType: "CGST_SGST" | "IGST";
+    gstRatePercent: number;
+    taxableValue: number;
+    cgstAmount: number;
+    sgstAmount: number;
+    igstAmount: number;
+    totalTaxAmount: number;
+  };
 }
 
 export interface Payout {
@@ -204,6 +216,13 @@ export interface Payout {
   reconciliationStatus?: "VERIFIED" | "PENDING_BANK_RECONCILIATION";
 }
 
+export interface RefundTimelineStep {
+  stage: string;
+  date: string;
+  completed: boolean;
+  description: string;
+}
+
 export interface Refund {
   id: string; // e.g. "REF-5001"
   orderId: string;
@@ -218,6 +237,9 @@ export interface Refund {
   paymentGatewayRefundId?: string;
   gatewayConfirmationStatus?: "INITIATED" | "PROCESSED" | "FAILED";
   arn?: string;
+  refundMethod?: string;
+  expectedCompletionDate?: string;
+  timeline?: RefundTimelineStep[];
   createdAt: string;
   updatedAt: string;
 }
@@ -232,6 +254,7 @@ export interface OrderTrackingStep {
 export interface Order {
   id: string; // e.g. "OD82910481928"
   userId: string;
+  correlationId?: string;
   customerName: string;
   customerEmail: string;
   customerPhone: string;
@@ -246,9 +269,29 @@ export interface Order {
   couponDiscount?: number;
   deliveryFee: number;
   totalAmount: number;
+  sellerShipments?: {
+    sellerId: string;
+    sellerName: string;
+    sellerState: string;
+    itemCount: number;
+    subtotal: number;
+    shippingFee: number;
+    deliveryDays: number;
+    estimatedDeliveryDate: string;
+  }[];
+  gstSummary?: {
+    taxType: "CGST_SGST" | "IGST" | "MIXED";
+    taxableValue: number;
+    cgstAmount: number;
+    sgstAmount: number;
+    igstAmount: number;
+    totalTaxAmount: number;
+  };
   currentStatus: "Ordered" | "Order Confirmed" | "Shipped" | "Out For Delivery" | "Delivered" | "Cancelled";
   trackingSteps: OrderTrackingStep[];
   expectedDeliveryDate: string;
+  cancelledAt?: string;
+  cancellationReason?: string;
   createdAt: string;
 }
 

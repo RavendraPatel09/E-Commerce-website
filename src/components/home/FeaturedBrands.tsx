@@ -19,11 +19,11 @@ export function FeaturedBrands() {
       <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
         <div className="flex items-center gap-2">
           <Sparkles className="w-5 h-5 text-amber-500" />
-          <h3 className="text-base md:text-lg font-extrabold text-gray-900">
+          <h2 className="text-base md:text-lg font-extrabold text-gray-900">
             Featured Official Brand Stores
-          </h3>
+          </h2>
         </div>
-        <span className="text-xs text-gray-400 font-medium">100% Authentic Guaranteed</span>
+        <span className="text-xs text-gray-600 font-medium">100% Authentic Guaranteed</span>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
@@ -36,10 +36,10 @@ export function FeaturedBrands() {
             <div className="text-3xl mb-1.5 group-hover:scale-110 transition-transform">
               {brand.logo}
             </div>
-            <p className="text-xs font-bold text-gray-800 group-hover:text-blue-600 truncate">
+            <p className="text-xs font-bold text-gray-800 group-hover:text-blue-700 truncate">
               {brand.name}
             </p>
-            <p className="text-[11px] font-semibold text-[#388e3c] mt-0.5 truncate">
+            <p className="text-[11px] font-semibold text-[#1e7224] mt-0.5 truncate">
               {brand.offer}
             </p>
           </Link>

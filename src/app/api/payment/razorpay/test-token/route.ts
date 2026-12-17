@@ -1,8 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 import { razorpay } from "@/lib/razorpay";
+import { requireAuth } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
   try {
+    // Strictly block test signature minting unless explicitly enabled in sandbox mode AND caller is authenticated
+    const isTestKey = razorpay.getKeyId().startsWith("rzp_test_");
+    const isSandboxAllowed =
+      process.env.NODE_ENV !== "production" || process.env.ALLOW_RAZORPAY_TEST_SIGNING === "true";
+
+    if (!isTestKey || !isSandboxAllowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "FORBIDDEN",
+          error: "Test signature generation is disabled in production mode.",
+        },
+        { status: 403 }
+      );
+    }
+
+    const auth = requireAuth(request);
+    if (auth.errorResponse) return auth.errorResponse;
+
     const body = await request.json();
     const { orderId, paymentId } = body;
 
@@ -13,7 +33,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Generate genuine HMAC-SHA256 signature using RAZORPAY_KEY_SECRET
     const signature = razorpay.generateSignature(orderId, paymentId);
 
     return NextResponse.json({

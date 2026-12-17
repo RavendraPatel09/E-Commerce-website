@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Image from "next/image";
 import { Product, Order, Payout, Refund, Seller } from "@/lib/types";
 import { formatINR } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
@@ -31,7 +32,7 @@ import {
 } from "lucide-react";
 
 export default function SellerDashboardPage() {
-  const { user, switchPersona } = useAuth();
+  const { user, isLoadingAuth, setIsLoginModalOpen } = useAuth();
   const currentSellerId = user?.sellerId || "seller-retailnet";
 
   const [activeTab, setActiveTab] = useState<
@@ -118,8 +119,12 @@ export default function SellerDashboardPage() {
   };
 
   useEffect(() => {
-    loadSellerData();
-  }, [currentSellerId]);
+    if (user?.role === "seller" || user?.role === "admin") {
+      loadSellerData();
+    } else {
+      setLoading(false);
+    }
+  }, [currentSellerId, user?.role]);
 
   // Handle Inline Stock & Price Update
   const handleSaveStockUpdate = async (productId: string) => {
@@ -290,32 +295,38 @@ export default function SellerDashboardPage() {
     0
   );
 
+  if (isLoadingAuth) {
+    return (
+      <div className="bg-white border border-gray-200 rounded-sm p-10 text-center text-xs text-gray-600 my-6">
+        Verifying seller session...
+      </div>
+    );
+  }
+
+  if (!user || (user.role !== "seller" && user.role !== "admin")) {
+    return (
+      <div className="max-w-xl mx-auto my-10 bg-white border border-gray-200 rounded-sm p-8 text-center shadow-sm space-y-4">
+        <div className="w-14 h-14 bg-blue-50 text-[#1b5cd4] rounded-full flex items-center justify-center mx-auto">
+          <Store className="w-7 h-7" />
+        </div>
+        <h1 className="text-xl font-black text-gray-900">Verified Seller Authentication Required</h1>
+        <p className="text-xs text-gray-600 leading-relaxed">
+          Manage your catalog, inventory, split-order fulfillment, and bank payouts by signing in with your verified BharatKart Seller account.
+        </p>
+        <button
+          type="button"
+          onClick={() => setIsLoginModalOpen(true)}
+          className="bg-[#1b5cd4] hover:bg-blue-800 text-white font-bold text-xs px-6 py-3 rounded-sm uppercase tracking-wide shadow-sm"
+        >
+          Sign In as Seller
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <RolePersonaBar />
-
-      {/* Role Access Notice */}
-      {user?.role !== "seller" && (
-        <div className="bg-blue-50 border-l-4 border-[#2874f0] p-4 rounded-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
-          <div className="flex items-center gap-3">
-            <Store className="w-5 h-5 text-[#2874f0] shrink-0" />
-            <div>
-              <p className="text-sm font-bold text-blue-900">
-                Seller Hub Access: Seller Verification Notice
-              </p>
-              <p className="text-xs text-blue-700">
-                You are currently viewing as <strong>{user?.name || "Customer"}</strong> ({user?.role || "customer"}). Switch to a Verified Seller persona to manage your store catalog and fulfill orders.
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={() => switchPersona("seller", "seller-retailnet")}
-            className="bg-[#2874f0] hover:bg-blue-700 text-white font-bold text-xs px-4 py-2 rounded-sm shrink-0 transition-colors shadow-sm"
-          >
-            Switch to Verified Seller Persona
-          </button>
-        </div>
-      )}
 
       {/* Top Header Card */}
       <div className="bg-white border border-gray-200 rounded-sm p-4 md:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -579,11 +590,16 @@ export default function SellerDashboardPage() {
                     <tr key={prod.id} className="hover:bg-gray-50 transition-colors">
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-3">
-                          <img
-                            src={prod.thumbnail}
-                            alt={prod.title}
-                            className="w-10 h-10 object-contain border rounded shrink-0 bg-white"
-                          />
+                          <div className="w-10 h-10 relative border rounded shrink-0 bg-white">
+                            <Image
+                              src={prod.thumbnail}
+                              alt={prod.title}
+                              fill
+                              sizes="40px"
+                              loading="lazy"
+                              className="object-contain p-0.5"
+                            />
+                          </div>
                           <div>
                             <span className="font-bold text-gray-900 line-clamp-1">{prod.title}</span>
                             <span className="text-[11px] text-gray-400">Brand: {prod.brand}</span>
@@ -916,11 +932,16 @@ export default function SellerDashboardPage() {
                     {items.map((item, idx) => (
                       <div key={idx} className="py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <img
-                            src={item.thumbnail}
-                            alt={item.title}
-                            className="w-12 h-12 object-contain border rounded p-1 shrink-0 bg-white"
-                          />
+                          <div className="w-12 h-12 relative border rounded p-1 shrink-0 bg-white">
+                            <Image
+                              src={item.thumbnail}
+                              alt={item.title}
+                              fill
+                              sizes="48px"
+                              loading="lazy"
+                              className="object-contain p-0.5"
+                            />
+                          </div>
                           <div>
                             <span className="font-bold text-gray-900 block">{item.title}</span>
                             <span className="text-gray-500 text-[11px]">

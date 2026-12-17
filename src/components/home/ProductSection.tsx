@@ -53,24 +53,24 @@ export function ProductSection({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-gray-100 gap-2 mb-3">
         <div className="flex items-center flex-wrap gap-3">
           <div>
-            <h3 className="text-lg md:text-xl font-extrabold text-gray-900 tracking-tight">
+            <h2 className="text-lg md:text-xl font-extrabold text-gray-900 tracking-tight">
               {title}
-            </h3>
+            </h2>
             {subtitle && (
-              <p className="text-xs text-gray-500 font-normal mt-0.5">{subtitle}</p>
+              <p className="text-xs text-gray-600 font-normal mt-0.5">{subtitle}</p>
             )}
           </div>
 
           {dealTag && (
-            <span className="bg-emerald-50 text-[#388e3c] border border-emerald-200 text-xs font-bold px-2 py-0.5 rounded-[2px]">
+            <span className="bg-emerald-50 text-[#1e7224] border border-emerald-200 text-xs font-bold px-2 py-0.5 rounded-[2px]">
               {dealTag}
             </span>
           )}
 
           {timeLeft && (
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-600 bg-gray-100 px-2.5 py-1 rounded-sm">
-              <Clock className="w-3.5 h-3.5 text-red-500 animate-pulse" />
-              <span className="font-mono text-red-600">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-700 bg-gray-100 px-2.5 py-1 rounded-sm">
+              <Clock className="w-3.5 h-3.5 text-red-700 animate-pulse" />
+              <span className="font-mono text-red-700">
                 {String(timeLeft.hours).padStart(2, "0")}h :{" "}
                 {String(timeLeft.minutes).padStart(2, "0")}m :{" "}
                 {String(timeLeft.seconds).padStart(2, "0")}s Left
@@ -81,7 +81,7 @@ export function ProductSection({
 
         <Link
           href={viewAllLink}
-          className="self-start sm:self-auto bg-[#2874f0] hover:bg-blue-600 text-white text-xs font-bold px-4 py-2 rounded-sm shadow-sm transition-colors flex items-center gap-1 shrink-0"
+          className="self-start sm:self-auto bg-[#1b5cd4] hover:bg-blue-800 text-white text-xs font-bold px-4 py-2 rounded-sm shadow-sm transition-colors flex items-center gap-1 shrink-0"
         >
           <span>VIEW ALL</span>
           <ChevronRight className="w-3.5 h-3.5" />

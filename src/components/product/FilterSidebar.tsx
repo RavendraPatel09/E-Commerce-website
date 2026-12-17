@@ -71,7 +71,7 @@ export function FilterSidebar({
         </h2>
         <button
           onClick={onClear}
-          className="text-[#2874f0] font-bold text-xs hover:underline flex items-center gap-1"
+          className="text-[#1b5cd4] font-bold text-xs hover:underline flex items-center gap-1"
         >
           <RotateCcw className="w-3 h-3" />
           <span>Clear All</span>
@@ -116,7 +116,7 @@ export function FilterSidebar({
                 }
                 className="w-1/2 p-2 border border-gray-300 rounded text-xs focus:outline-none focus:border-blue-500"
               />
-              <span className="text-gray-400">to</span>
+              <span className="text-gray-600">to</span>
               <input
                 type="number"
                 placeholder="Max ₹"
@@ -162,7 +162,7 @@ export function FilterSidebar({
               })}
             </div>
 
-            <div className="flex items-center justify-between text-[11px] text-gray-400">
+            <div className="flex items-center justify-between text-[11px] text-gray-600">
               <span>Min: {formatINR(priceRange.min || 0)}</span>
               <span>Max: {formatINR(priceRange.max || 150000)}</span>
             </div>

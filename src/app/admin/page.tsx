@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Image from "next/image";
 import {
   Product,
   PromotionalBanner,
@@ -40,7 +41,7 @@ import {
 } from "lucide-react";
 
 export default function AdminDashboardPage() {
-  const { user, switchPersona } = useAuth();
+  const { user, isLoadingAuth, setIsLoginModalOpen } = useAuth();
   const [activeTab, setActiveTab] = useState<
     | "overview"
     | "sellers"
@@ -146,8 +147,12 @@ export default function AdminDashboardPage() {
   };
 
   useEffect(() => {
-    loadAdminData();
-  }, []);
+    if (user?.role === "admin") {
+      loadAdminData();
+    } else {
+      setLoading(false);
+    }
+  }, [user?.role]);
 
   // 1. Seller Verification Actions
   const handleVerifySeller = async (sellerId: string, status: "VERIFIED" | "REJECTED", reason?: string) => {
@@ -382,32 +387,38 @@ export default function AdminDashboardPage() {
   const pendingPayoutsCount = payouts.filter((p) => p.status === "PENDING").length;
   const pendingRefundsCount = refunds.filter((r) => r.status === "REQUESTED").length;
 
+  if (isLoadingAuth) {
+    return (
+      <div className="bg-white border border-gray-200 rounded-sm p-10 text-center text-xs text-gray-600 my-6">
+        Verifying administrator session...
+      </div>
+    );
+  }
+
+  if (!user || user.role !== "admin") {
+    return (
+      <div className="max-w-xl mx-auto my-10 bg-white border border-gray-200 rounded-sm p-8 text-center shadow-sm space-y-4">
+        <div className="w-14 h-14 bg-amber-50 text-amber-700 rounded-full flex items-center justify-center mx-auto">
+          <AlertTriangle className="w-7 h-7" />
+        </div>
+        <h1 className="text-xl font-black text-gray-900">Administrator Authentication Required</h1>
+        <p className="text-xs text-gray-600 leading-relaxed">
+          Access to platform governance, seller KYC records, financial payouts, and moderation is restricted to authenticated administrators.
+        </p>
+        <button
+          type="button"
+          onClick={() => setIsLoginModalOpen(true)}
+          className="bg-[#1b5cd4] hover:bg-blue-800 text-white font-bold text-xs px-6 py-3 rounded-sm uppercase tracking-wide shadow-sm"
+        >
+          Sign In as Administrator
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <RolePersonaBar />
-
-      {/* Role Access Notice */}
-      {user?.role !== "admin" && (
-        <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
-          <div className="flex items-center gap-3">
-            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
-            <div>
-              <p className="text-sm font-bold text-amber-900">
-                Restricted Access: Administrator Privileges Required
-              </p>
-              <p className="text-xs text-amber-700">
-                You are currently viewing as <strong>{user?.name || "Customer"}</strong> ({user?.role || "customer"}). Switch to Administrator to perform master governance actions.
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={() => switchPersona("admin")}
-            className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-4 py-2 rounded-sm shrink-0 transition-colors shadow-sm"
-          >
-            Switch to Administrator Persona
-          </button>
-        </div>
-      )}
 
       {/* Top Header Card */}
       <div className="bg-white border border-gray-200 rounded-sm p-4 md:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -774,11 +785,16 @@ export default function AdminDashboardPage() {
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100">
                     <div className="flex items-center gap-3">
-                      <img
-                        src={prod.thumbnail}
-                        alt={prod.title}
-                        className="w-14 h-14 object-contain border rounded p-1 shrink-0 bg-white"
-                      />
+                      <div className="w-14 h-14 relative border rounded p-1 shrink-0 bg-white">
+                        <Image
+                          src={prod.thumbnail}
+                          alt={prod.title}
+                          fill
+                          sizes="56px"
+                          loading="lazy"
+                          className="object-contain p-1"
+                        />
+                      </div>
                       <div>
                         <h4 className="font-bold text-sm text-gray-900">{prod.title}</h4>
                         <p className="text-gray-500">
@@ -1099,7 +1115,7 @@ export default function AdminDashboardPage() {
             {banners.map((b) => (
               <div key={b.id} className="border border-gray-200 rounded overflow-hidden shadow-sm space-y-2">
                 <div className="relative h-40 bg-gray-100">
-                  <img src={b.imageUrl} alt={b.title} className="w-full h-full object-cover" />
+                  <Image src={b.imageUrl} alt={b.title} fill sizes="(max-width: 768px) 100vw, 50vw" loading="lazy" className="object-cover" />
                   <span className="absolute top-2 left-2 bg-[#ffe11b] text-gray-950 text-[10px] font-black px-2 py-0.5 rounded uppercase">
                     {b.badge || "SALE"}
                   </span>

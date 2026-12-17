@@ -21,20 +21,25 @@ export function RatingStars({ rating, count, reviewCount, size = "sm" }: RatingS
     lg: "w-4 h-4",
   };
 
-  // Determine color based on rating
-  const bgColor = rating >= 4.0 ? "bg-[#388e3c]" : rating >= 3.0 ? "bg-[#ff9f00]" : "bg-red-500";
+  // Determine color based on rating with WCAG AA contrast
+  const badgeColors =
+    rating >= 4.0
+      ? "bg-[#1e7224] text-white"
+      : rating >= 3.0
+      ? "bg-[#ff9f00] text-gray-950"
+      : "bg-red-700 text-white";
 
   return (
     <div className="inline-flex items-center gap-1.5 flex-wrap">
       <span
-        className={`inline-flex items-center gap-0.5 font-bold text-white rounded-[3px] leading-none ${bgColor} ${sizeClasses[size]}`}
+        className={`inline-flex items-center gap-0.5 font-bold rounded-[3px] leading-none ${badgeColors} ${sizeClasses[size]}`}
       >
         <span>{rating.toFixed(1)}</span>
-        <Star className={`${starSizes[size]} fill-white stroke-none`} />
+        <Star className={`${starSizes[size]} fill-current stroke-none`} />
       </span>
 
       {count !== undefined && (
-        <span className="text-[12px] text-gray-500 font-medium">
+        <span className="text-[12px] text-gray-600 font-medium">
           {reviewCount !== undefined ? (
             <span>
               {count.toLocaleString("en-IN")} Ratings & {reviewCount.toLocaleString("en-IN")} Reviews

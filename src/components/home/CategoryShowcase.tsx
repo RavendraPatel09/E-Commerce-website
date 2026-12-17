@@ -82,14 +82,14 @@ export function CategoryShowcase() {
       {/* Header */}
       <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-5 h-5 text-blue-600" />
-          <h3 className="text-base md:text-lg font-extrabold text-gray-900">
+          <Sparkles className="w-5 h-5 text-[#1b5cd4]" />
+          <h2 className="text-base md:text-lg font-extrabold text-gray-900">
             Shop By Popular Categories
-          </h3>
+          </h2>
         </div>
         <Link
           href="/search"
-          className="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1"
+          className="text-xs font-bold text-[#1b5cd4] hover:underline flex items-center gap-1"
         >
           <span>All Categories</span>
           <ChevronRight className="w-3.5 h-3.5" />
@@ -129,10 +129,10 @@ export function CategoryShowcase() {
             <p className="text-[12px] font-bold text-gray-900 group-hover:text-blue-600 line-clamp-1">
               {tile.name}
             </p>
-            <p className="text-[11px] font-extrabold text-[#388e3c] mt-0.5">
+            <p className="text-[11px] font-extrabold text-[#1e7224] mt-0.5">
               {tile.offer}
             </p>
-            <p className="text-[10px] text-gray-400 line-clamp-1 mt-0.5 hidden sm:block">
+            <p className="text-[10px] text-gray-600 line-clamp-1 mt-0.5 hidden sm:block">
               {tile.tagline}
             </p>
           </Link>

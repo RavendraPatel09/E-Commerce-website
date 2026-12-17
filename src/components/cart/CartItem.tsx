@@ -41,6 +41,8 @@ export function CartItem({
               src={product.thumbnail}
               alt={product.title}
               fill
+              sizes="(max-width: 640px) 80px, 112px"
+              loading="lazy"
               className="object-contain p-2"
             />
           </Link>
@@ -94,10 +96,10 @@ export function CartItem({
             </span>
             {originalPrice > selectedPrice && (
               <>
-                <span className="text-xs text-gray-400 line-through">
+                <span className="text-xs text-gray-600 line-through">
                   {formatINR(originalPrice * quantity)}
                 </span>
-                <span className="text-xs font-bold text-[#388e3c]">
+                <span className="text-xs font-bold text-[#1e7224]">
                   {product.discountPercentage}% Off
                 </span>
               </>
@@ -112,7 +114,7 @@ export function CartItem({
           <p className="text-gray-800">
             Est. Delivery by <strong className="font-bold">{deliveryDate}</strong>
           </p>
-          <p className="text-[#388e3c] font-semibold text-[11px]">Free Delivery</p>
+          <p className="text-[#1e7224] font-semibold text-[11px]">Free Delivery above ₹499/seller</p>
         </div>
 
         <div className="flex items-center gap-4 text-xs font-bold uppercase tracking-wider text-gray-700">

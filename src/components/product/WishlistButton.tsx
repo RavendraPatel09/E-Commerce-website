@@ -25,6 +25,7 @@ export function WishlistButton({ product, className = "", size = "md" }: Wishlis
       }}
       className={`p-1.5 rounded-full transition-transform active:scale-90 hover:bg-gray-100 flex items-center justify-center ${className}`}
       title={active ? "Remove from Wishlist" : "Add to Wishlist"}
+      aria-label={active ? `Remove ${product.title} from Wishlist` : `Add ${product.title} to Wishlist`}
     >
       <Heart
         className={`${

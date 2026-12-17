@@ -133,8 +133,8 @@ export function ProductGallery({ product, selectedVariant }: ProductGalleryProps
           onClick={handleAddToCart}
           className={`py-3.5 px-4 rounded-sm text-sm font-bold uppercase tracking-wide flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98] ${
             isInCart
-              ? "bg-green-600 text-white hover:bg-green-700"
-              : "bg-[#ff9f00] text-white hover:bg-yellow-600"
+              ? "bg-green-700 text-white hover:bg-green-800"
+              : "bg-[#ff9f00] text-gray-950 hover:bg-[#e89000]"
           }`}
         >
           {isInCart ? (
@@ -150,7 +150,7 @@ export function ProductGallery({ product, selectedVariant }: ProductGalleryProps
 
         <button
           onClick={handleBuyNow}
-          className="py-3.5 px-4 rounded-sm text-sm font-bold uppercase tracking-wide bg-[#fb641b] text-white hover:bg-orange-600 shadow-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+          className="py-3.5 px-4 rounded-sm text-sm font-bold uppercase tracking-wide bg-[#c94100] text-white hover:bg-[#b03800] shadow-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
         >
           <Zap className="w-5 h-5 fill-white stroke-none" /> Buy Now
         </button>
@@ -162,8 +162,8 @@ export function ProductGallery({ product, selectedVariant }: ProductGalleryProps
           onClick={handleAddToCart}
           className={`py-2.5 px-3 rounded-sm text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-95 ${
             isInCart
-              ? "bg-green-600 text-white"
-              : "bg-[#ff9f00] text-white"
+              ? "bg-green-700 text-white"
+              : "bg-[#ff9f00] text-gray-950"
           }`}
         >
           {isInCart ? (
@@ -179,7 +179,7 @@ export function ProductGallery({ product, selectedVariant }: ProductGalleryProps
 
         <button
           onClick={handleBuyNow}
-          className="py-2.5 px-3 rounded-sm text-xs font-bold uppercase tracking-wider bg-[#fb641b] text-white shadow-xs flex items-center justify-center gap-1.5 transition-all active:scale-95"
+          className="py-2.5 px-3 rounded-sm text-xs font-bold uppercase tracking-wider bg-[#c94100] text-white shadow-xs flex items-center justify-center gap-1.5 transition-all active:scale-95"
         >
           <Zap className="w-4 h-4 fill-white stroke-none" /> Buy Now
         </button>

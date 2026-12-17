@@ -57,6 +57,9 @@ export default function HomePage() {
 
   return (
     <div className="space-y-4">
+      <h1 className="sr-only">
+        BharatKart Online Shopping India - Mobiles, Electronics, Fashion, Home &amp; Appliances
+      </h1>
       {/* 1. Hero Promotional Banner Carousel */}
       <BannerCarousel banners={banners} />
 
@@ -102,22 +105,22 @@ export default function HomePage() {
             <span className="text-[10px] uppercase font-bold tracking-wider bg-white/20 text-blue-100 px-2 py-0.5 rounded">
               Cleartrip Deals
             </span>
-            <h4 className="text-base font-extrabold">Domestic Flights From ₹1,499</h4>
-            <p className="text-xs text-blue-200">Zero Convenience Fee on First Booking</p>
+            <h2 className="text-base font-extrabold">Domestic Flights From ₹1,499</h2>
+            <p className="text-xs text-blue-100">Zero Convenience Fee on First Booking</p>
           </div>
           <Plane className="w-10 h-10 text-white/40 group-hover:scale-110 group-hover:text-white transition-all shrink-0 ml-2" />
         </Link>
 
         <Link
           href="/account"
-          className="group flex items-center justify-between p-4 bg-gradient-to-r from-amber-600 to-yellow-600 text-white rounded-sm shadow-sm hover:shadow-md transition-shadow"
+          className="group flex items-center justify-between p-4 bg-gradient-to-r from-amber-800 to-amber-700 text-white rounded-sm shadow-sm hover:shadow-md transition-shadow"
         >
           <div className="space-y-1">
-            <span className="text-[10px] uppercase font-bold tracking-wider bg-white/20 text-yellow-100 px-2 py-0.5 rounded">
+            <span className="text-[10px] uppercase font-bold tracking-wider bg-black/25 text-amber-100 px-2 py-0.5 rounded">
               SuperCoin Zone
             </span>
-            <h4 className="text-base font-extrabold">Pay 100% via SuperCoins</h4>
-            <p className="text-xs text-yellow-100">Earn 4 Coins for every ₹100 spent</p>
+            <h2 className="text-base font-extrabold">Pay 100% via SuperCoins</h2>
+            <p className="text-xs text-amber-100">Earn 4 Coins for every ₹100 spent</p>
           </div>
           <Coins className="w-10 h-10 text-white/40 group-hover:scale-110 group-hover:text-white transition-all shrink-0 ml-2" />
         </Link>
@@ -130,8 +133,8 @@ export default function HomePage() {
             <span className="text-[10px] uppercase font-bold tracking-wider bg-white/20 text-emerald-100 px-2 py-0.5 rounded">
               BharatKart Assured
             </span>
-            <h4 className="text-base font-extrabold">6-Level Quality Check</h4>
-            <p className="text-xs text-emerald-100">Fast Delivery & Hassle-free Returns</p>
+            <h2 className="text-base font-extrabold">6-Level Quality Check</h2>
+            <p className="text-xs text-emerald-100">Fast Delivery &amp; Hassle-free Returns</p>
           </div>
           <ShieldCheck className="w-10 h-10 text-white/40 group-hover:scale-110 group-hover:text-white transition-all shrink-0 ml-2" />
         </Link>
@@ -167,13 +170,13 @@ export default function HomePage() {
         <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
           <div className="flex items-center gap-2">
             <Flame className="w-5 h-5 text-red-500" />
-            <h3 className="text-base md:text-lg font-extrabold text-gray-900">
+            <h2 className="text-base md:text-lg font-extrabold text-gray-900">
               Trending Deals Recommended For You
-            </h3>
+            </h2>
           </div>
           <Link
             href="/search"
-            className="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1"
+            className="text-xs font-bold text-[#1b5cd4] hover:underline flex items-center gap-1"
           >
             <span>Explore All</span>
             <ChevronRight className="w-3.5 h-3.5" />

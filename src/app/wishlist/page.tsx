@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useWishlist } from "@/context/WishlistContext";
 import { useCart } from "@/context/CartContext";
 import { formatINR } from "@/lib/utils";
@@ -65,12 +66,15 @@ export default function WishlistPage() {
             <div className="flex items-center gap-4">
               <Link
                 href={`/product/${product.id}`}
-                className="w-20 h-20 relative border border-gray-100 rounded p-1 shrink-0 bg-white"
+                className="w-20 h-20 relative border border-gray-100 rounded p-1 shrink-0 bg-white block"
               >
-                <img
+                <Image
                   src={product.thumbnail}
                   alt={product.title}
-                  className="w-full h-full object-contain"
+                  fill
+                  sizes="80px"
+                  loading="lazy"
+                  className="object-contain p-1"
                 />
               </Link>
 
@@ -103,7 +107,7 @@ export default function WishlistPage() {
             <div className="flex items-center gap-3 self-end sm:self-center">
               <button
                 onClick={() => handleMoveToCart(product)}
-                className="bg-[#ff9f00] hover:bg-yellow-600 text-white font-bold text-xs py-2 px-4 rounded-sm flex items-center gap-1.5 shadow-sm transition-colors uppercase tracking-wide"
+                className="bg-[#ff9f00] hover:bg-[#e89000] text-gray-950 font-bold text-xs py-2 px-4 rounded-sm flex items-center gap-1.5 shadow-sm transition-colors uppercase tracking-wide"
               >
                 <ShoppingCart className="w-3.5 h-3.5" />
                 <span>Move to Cart</span>

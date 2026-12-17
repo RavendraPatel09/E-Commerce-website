@@ -125,14 +125,14 @@ function CategoryContent() {
   return (
     <div className="space-y-4">
       {/* Breadcrumbs */}
-      <div className="flex items-center justify-between text-xs text-gray-500 py-1">
+      <div className="flex items-center justify-between text-xs text-gray-700 py-1">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <Link href="/" className="hover:text-blue-600">Home</Link>
-          <ChevronRight className="w-3 h-3 text-gray-400" />
-          <Link href="/search" className="hover:text-blue-600">All Categories</Link>
-          <ChevronRight className="w-3 h-3 text-gray-400" />
+          <Link href="/" className="hover:text-blue-700">Home</Link>
+          <ChevronRight className="w-3 h-3 text-gray-600" />
+          <Link href="/search" className="hover:text-blue-700">All Categories</Link>
+          <ChevronRight className="w-3 h-3 text-gray-600" />
           <span className="text-gray-900 font-bold">{categoryTitle}</span>
-          <span className="text-gray-400">({total} items)</span>
+          <span className="text-gray-600">({total} items)</span>
         </div>
 
         {/* Mobile Filter Trigger */}
@@ -156,7 +156,7 @@ function CategoryContent() {
               Explore authentic {categoryTitle.toLowerCase()} with exclusive deals, brand warranty, and fast delivery
             </p>
           </div>
-          <span className="self-start sm:self-auto text-[11px] font-extrabold text-blue-600 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-[2px]">
+          <span className="self-start sm:self-auto text-[11px] font-extrabold text-[#1b5cd4] bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-[2px]">
             100% Genuine Guaranteed
           </span>
         </div>

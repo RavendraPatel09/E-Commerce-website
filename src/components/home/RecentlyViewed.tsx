@@ -65,12 +65,12 @@ export function RecentlyViewed({ fallbackProducts }: RecentlyViewedProps) {
             <Sparkles className="w-5 h-5 text-amber-500" />
           )}
           <div>
-            <h3 className="text-base md:text-lg font-extrabold text-gray-900">
+            <h2 className="text-base md:text-lg font-extrabold text-gray-900">
               {isFromHistory
                 ? "Recently Viewed Items & Inspired By Your Browsing"
                 : "Trending Picks & Suggested For You"}
-            </h3>
-            <p className="text-xs text-gray-500 font-normal">
+            </h2>
+            <p className="text-xs text-gray-600 font-normal">
               {isFromHistory
                 ? "Based on the products you checked out recently"
                 : "Handpicked selections from our top sellers"}
@@ -81,7 +81,7 @@ export function RecentlyViewed({ fallbackProducts }: RecentlyViewedProps) {
         {isFromHistory && (
           <button
             onClick={clearHistory}
-            className="flex items-center gap-1 text-xs text-gray-400 hover:text-red-600 font-medium transition-colors px-2 py-1 rounded hover:bg-red-50"
+            className="flex items-center gap-1 text-xs text-gray-600 hover:text-red-700 font-medium transition-colors px-2 py-1 rounded hover:bg-red-50"
             title="Clear browsing history"
           >
             <Trash2 className="w-3.5 h-3.5" />

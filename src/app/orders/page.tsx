@@ -2,20 +2,28 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Order } from "@/lib/types";
 import { formatINR } from "@/lib/utils";
-import { Package, Search, ChevronRight, Truck, CheckCircle2 } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { Package, Search, ChevronRight } from "lucide-react";
 
 export default function MyOrdersPage() {
+  const { isAuthenticated, isLoadingAuth, setIsLoginModalOpen } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
   useEffect(() => {
+    if (isLoadingAuth) return;
+    if (!isAuthenticated) {
+      setLoading(false);
+      return;
+    }
     async function loadOrders() {
       try {
-        const res = await fetch("/api/orders");
+        const res = await fetch("/api/orders", { credentials: "include" });
         const data = await res.json();
         if (data.success) {
           setOrders(data.orders);
@@ -27,7 +35,7 @@ export default function MyOrdersPage() {
       }
     }
     loadOrders();
-  }, []);
+  }, [isAuthenticated, isLoadingAuth]);
 
   const filteredOrders = orders.filter((o) => {
     if (statusFilter !== "all" && o.currentStatus.toLowerCase() !== statusFilter.toLowerCase()) {
@@ -87,7 +95,20 @@ export default function MyOrdersPage() {
       </div>
 
       {/* Orders List */}
-      {loading ? (
+      {!isLoadingAuth && !isAuthenticated ? (
+        <div className="bg-white border border-gray-200 rounded-sm p-10 text-center shadow-sm space-y-3">
+          <Package className="w-12 h-12 text-gray-400 mx-auto" />
+          <h2 className="text-base font-bold text-gray-900">Sign in to view your orders</h2>
+          <p className="text-xs text-gray-600">Track deliveries, cancel pre-dispatch orders, and download GST invoices.</p>
+          <button
+            type="button"
+            onClick={() => setIsLoginModalOpen(true)}
+            className="bg-[#1b5cd4] hover:bg-blue-800 text-white font-bold text-xs px-6 py-2.5 rounded-sm uppercase"
+          >
+            Sign In
+          </button>
+        </div>
+      ) : loading ? (
         <div className="space-y-3">
           {[1, 2].map((i) => (
             <div key={i} className="bg-white border border-gray-200 rounded p-6 h-32 animate-pulse" />
@@ -126,11 +147,16 @@ export default function MyOrdersPage() {
                 <div className="py-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                   {/* Items summary */}
                   <div className="flex items-center gap-4">
-                    <img
-                      src={firstItem.thumbnail}
-                      alt={firstItem.title}
-                      className="w-16 h-16 object-contain border p-1 rounded shrink-0"
-                    />
+                    <div className="w-16 h-16 relative border p-1 rounded shrink-0">
+                      <Image
+                        src={firstItem.thumbnail}
+                        alt={firstItem.title}
+                        fill
+                        sizes="64px"
+                        loading="lazy"
+                        className="object-contain p-1"
+                      />
+                    </div>
                     <div className="text-xs space-y-1">
                       <Link
                         href={`/orders/${order.id}`}

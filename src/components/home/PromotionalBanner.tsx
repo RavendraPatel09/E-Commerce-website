@@ -4,7 +4,7 @@ import { CreditCard, Sparkles, ShieldCheck } from "lucide-react";
 
 export function PromotionalBanner() {
   return (
-    <div className="w-full bg-gradient-to-r from-blue-700 via-[#2874f0] to-indigo-800 text-white py-3 px-4 shadow-sm my-3">
+    <div className="w-full bg-gradient-to-r from-blue-800 via-[#1b5cd4] to-indigo-800 text-white py-3 px-4 shadow-sm my-3">
       <div className="max-w-[1360px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0">
@@ -32,7 +32,7 @@ export function PromotionalBanner() {
           </div>
           <Link
             href="/search"
-            className="bg-white text-[#2874f0] hover:bg-yellow-300 hover:text-gray-900 font-extrabold text-xs px-4 py-2 rounded-sm shadow transition-colors"
+            className="bg-white text-[#1b5cd4] hover:bg-yellow-300 hover:text-gray-900 font-extrabold text-xs px-4 py-2 rounded-sm shadow transition-colors"
           >
             Claim Offers
           </Link>

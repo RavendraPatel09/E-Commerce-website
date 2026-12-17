@@ -1,0 +1,102 @@
+[
+  {
+    "id": "ntf_sms_1797514648295_nl8q",
+    "eventType": "ORDER_DELIVERED",
+    "channel": "SMS",
+    "recipient": "+91 98765 43210",
+    "message": "BharatKart: Order OD82910481928 delivered! Thank you for shopping with us.",
+    "orderId": "OD82910481928",
+    "correlationId": "corr_e2e_1797514648291",
+    "provider": "stub-sms-outbox",
+    "status": "QUEUED_STUB",
+    "createdAt": "2026-12-17T13:37:28.295Z"
+  },
+  {
+    "id": "ntf_em_1797514648295_lx2e",
+    "eventType": "ORDER_DELIVERED",
+    "channel": "EMAIL",
+    "recipient": "rahul.sharma@example.com",
+    "subject": "Order Delivered: OD82910481928",
+    "message": "Hi Rahul Sharma, your BharatKart order OD82910481928 has been delivered. Download your GST invoice anytime.",
+    "orderId": "OD82910481928",
+    "correlationId": "corr_e2e_1797514648291",
+    "provider": "stub-email-outbox",
+    "status": "QUEUED_STUB",
+    "createdAt": "2026-12-17T13:37:28.295Z"
+  },
+  {
+    "id": "ntf_sms_1797514648294_0jha",
+    "eventType": "ORDER_CANCELLED",
+    "channel": "SMS",
+    "recipient": "9876543210",
+    "message": "BharatKart: Order OD146482924844 cancelled. Refund (if prepaid) initiated to source.",
+    "orderId": "OD146482924844",
+    "correlationId": "corr_e2e_1797514648291",
+    "provider": "stub-sms-outbox",
+    "status": "QUEUED_STUB",
+    "createdAt": "2026-12-17T13:37:28.294Z"
+  },
+  {
+    "id": "ntf_em_1797514648294_gpt7",
+    "eventType": "ORDER_CANCELLED",
+    "channel": "EMAIL",
+    "recipient": "rahul.sharma@example.com",
+    "subject": "Order Cancelled: OD146482924844",
+    "message": "Hi Rahul, your BharatKart order OD146482924844 has been cancelled as requested. Any prepaid amount is refunded to source within 3-5 business days.",
+    "orderId": "OD146482924844",
+    "correlationId": "corr_e2e_1797514648291",
+    "provider": "stub-email-outbox",
+    "status": "QUEUED_STUB",
+    "createdAt": "2026-12-17T13:37:28.294Z"
+  },
+  {
+    "id": "ntf_sms_1797514648292_m7t3",
+    "eventType": "ORDER_PLACED",
+    "channel": "SMS",
+    "recipient": "9876543210",
+    "message": "BharatKart: Order OD146482924844 (₹24,990) confirmed! Track live in My Orders.",
+    "orderId": "OD146482924844",
+    "correlationId": "corr_e2e_1797514648291",
+    "provider": "stub-sms-outbox",
+    "status": "QUEUED_STUB",
+    "createdAt": "2026-12-17T13:37:28.292Z"
+  },
+  {
+    "id": "ntf_em_1797514648292_zf01",
+    "eventType": "ORDER_PLACED",
+    "channel": "EMAIL",
+    "recipient": "rahul.sharma@example.com",
+    "subject": "Order Confirmed: OD146482924844 (₹24,990)",
+    "message": "Hi Rahul, your BharatKart order OD146482924844 for ₹24,990 has been confirmed.",
+    "orderId": "OD146482924844",
+    "correlationId": "corr_e2e_1797514648291",
+    "provider": "stub-email-outbox",
+    "status": "QUEUED_STUB",
+    "createdAt": "2026-12-17T13:37:28.292Z"
+  },
+  {
+    "id": "ntf_sms_1797514648288_br41",
+    "eventType": "ORDER_PLACED",
+    "channel": "SMS",
+    "recipient": "9876543210",
+    "message": "BharatKart: Order OD146482868847 (₹20,000) confirmed! Track live in My Orders.",
+    "orderId": "OD146482868847",
+    "correlationId": "bk_mxrlt784_f21617270cf2",
+    "provider": "stub-sms-outbox",
+    "status": "QUEUED_STUB",
+    "createdAt": "2026-12-17T13:37:28.288Z"
+  },
+  {
+    "id": "ntf_em_1797514648288_p4fc",
+    "eventType": "ORDER_PLACED",
+    "channel": "EMAIL",
+    "recipient": "rahul.sharma@example.com",
+    "subject": "Order Confirmed: OD146482868847 (₹20,000)",
+    "message": "Hi Test, your BharatKart order OD146482868847 for ₹20,000 has been confirmed.",
+    "orderId": "OD146482868847",
+    "correlationId": "bk_mxrlt784_f21617270cf2",
+    "provider": "stub-email-outbox",
+    "status": "QUEUED_STUB",
+    "createdAt": "2026-12-17T13:37:28.288Z"
+  }
+]
